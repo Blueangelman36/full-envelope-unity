@@ -1,0 +1,13 @@
+{
+    "name": "FullEnvelope.Editor",
+    "rootNamespace": "FullEnvelope.EditorTools",
+    "references": [
+        "FullEnvelope.Sim",
+        "FullEnvelope.Game",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Universal.Editor"
+    ],
+    "includePlatforms": ["Editor"]
+}

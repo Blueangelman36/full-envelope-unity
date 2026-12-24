@@ -1,0 +1,8 @@
+low craft=asf north=-3000 east=1500 height=450 heading=20 speed=170 throttle=0.7 run=3 time=1
+clouds craft=asf north=5000 east=3000 height=4500 heading=40 bank=35 speed=230 throttle=1 run=1.5 time=1
+mountains craft=swb north=45000 east=18000 height=3400 heading=35 speed=230 throttle=0.7 run=2 time=1
+evening craft=m3r north=4000 east=8000 height=9000 heading=250 speed=600 throttle=1 run=2 hour=19.5
+cockpit craft=asf north=-6000 east=0 height=500 heading=0 speed=130 throttle=0.6 run=1 view=Cockpit
+storm craft=fwb north=-6000 east=-2000 height=700 heading=60 speed=170 throttle=0.6 run=2 weather=4 time=1
+runway craft=asf start=Runway throttle=0 run=1
+menu craft=asf menu=Environment

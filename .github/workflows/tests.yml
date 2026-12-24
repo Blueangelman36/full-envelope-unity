@@ -1,0 +1,19 @@
+# Flies the simulation through its checks on every push. No Unity: its free licence can't be
+# used here, and the simulation doesn't need it. Unity itself is checked on the owner's PC.
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  simulation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run -c Release --project tools/simtests

@@ -1,0 +1,6 @@
+{
+    "name": "FullEnvelope.Sim",
+    "rootNamespace": "FullEnvelope.Sim",
+    "noEngineReferences": true,
+    "autoReferenced": true
+}

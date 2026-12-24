@@ -1,0 +1,32 @@
+# Unity makes these again
+/Library/
+/Temp/
+/Obj/
+/Logs/
+/UserSettings/
+/MemoryCaptures/
+/Recordings/
+/Build/
+/Shots/
+*.csproj.user
+/*.csproj
+/*.sln
+/*.slnx
+.vs/
+.idea/
+.vscode/
+bin/
+obj/
+crashlytics-build.properties
+*.apk
+*.aab
+*.symbols.zip
+
+# Never in a public repository
+*.jks
+*.keystore
+*.p12
+*.pem
+.env*
+*.ulf
+/ProjectSettings/Packages/com.unity.services.core/

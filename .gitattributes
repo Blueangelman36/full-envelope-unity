@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.bytes binary
+*.dll binary
+# Unity writes these as text, but nobody reads their differences.
+Assets/FullEnvelope/Made/CloudNoise.asset -diff

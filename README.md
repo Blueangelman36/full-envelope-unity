@@ -1,0 +1,167 @@
+# Full Envelope, in Unity
+
+A flight simulator about flying high-performance jets through their whole flight envelope: from a standstill on
+the runway to beyond Mach 3, and from the ground to the edge of space. It is
+[Full Envelope](https://github.com/Blueangelman36/full-envelope), an Android app written straight on OpenGL ES, rebuilt in
+**Unity 6** for better graphics. It flies exactly the same; it looks different.
+
+![The stealth fighter above the clouds](docs/clouds.jpg)
+
+| | |
+|---|---|
+| ![Low over the fields](docs/low.jpg) | ![The mountains](docs/mountains.jpg) |
+| ![Evening at height](docs/evening.jpg) | ![In the fighter's cockpit](docs/cockpit.jpg) |
+
+*Pictures taken by the app itself, on a Windows laptop, at the High setting.*
+
+**Status: first version** (2026-12-24). It flies on Windows and passes all its checks. The Android app builds, but nobody has flown it on a phone yet: see
+[What is not verified](#what-is-not-verified).
+
+## What is new compared with the original
+
+| | Original | Here |
+|---|---|---|
+| Sky and haze | Colours blended by hand for six times of day | Light followed through air, dust and ozone, for any height and time: blue hills, red dusk and the thin blue line from the edge of space come out by themselves |
+| Clouds | Flat pictures that face you | Clouds with real depth, lit from the side the sun is on. You can fly round, into and out of them |
+| Trees | Painted on the ground | Real trees near by (within 1.8 km at High) that cast shadows, where the ground is painted as wood or hedge |
+| Shadows | The aircraft's own | Everything's: aircraft, trees, buildings, clouds |
+| Aircraft | Same models | Same models, with a surface that reflects the sky it is under, glass that reflects, and rivets close to |
+| Ground | Grid down to 8 m | Grid down to 4 m, wet tarmac in rain |
+| Picture | | Bloom, film-like tones, and an exposure that adapts when you fly out of a cloud |
+| Where it runs | Android | Android, and Windows with a keyboard, mouse or gamepad |
+
+What the original still does better: it is tiny (0.3 MB), and it asks far less of a phone.
+
+## Install it (easiest way)
+
+**On an Android phone** (Android 8 or newer, 64-bit):
+
+1. On the phone, open the [Releases page](https://github.com/Blueangelman36/full-envelope-unity/releases) in the browser.
+2. Under the newest build, tap `full-envelope-unity.apk`, then open it from the downloads.
+3. The phone asks whether the browser may install apps: allow it, go back, and tap **Install**.
+
+If the Releases page is empty, no build has been published yet: build it yourself, as below. This is a different app
+from the original Full Envelope; you can have both, and neither touches the other's settings.
+
+## Build it yourself
+
+You need a Windows PC, about 20 GB of space, and [Git](https://git-scm.com). All commands go into **PowerShell**.
+
+### Get the project and Unity
+
+1. In PowerShell:
+   ```powershell
+   git clone https://github.com/Blueangelman36/full-envelope-unity.git C:\Projects\plane-app-unity
+   ```
+2. Install [Unity Hub](https://unity.com/download), open it, and sign in with a free Unity account (Personal licence).
+3. In **Unity Hub**: **Installs → Install Editor**, and pick **6000.0.85f2** (Unity 6, long-term support; it may be under *Archive*).
+   Tick **Android Build Support** with both items under it, **OpenJDK** and **Android SDK & NDK Tools**.
+
+### Run it on Windows
+
+1. In PowerShell (the first time takes several minutes):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File C:\Projects\plane-app-unity\tools\build.ps1 -For Windows
+   ```
+2. Then:
+   ```powershell
+   C:\Projects\plane-app-unity\Build\Windows\FullEnvelope.exe
+   ```
+
+### Build the Android app
+
+1. The Android parts must be in **6000.0.85f2** itself, not in another version of Unity. If they are missing: **Unity Hub → Installs →** the gear on
+   6000.0.85f2 **→ Add modules**, and tick the three named above.
+2. Once, ever, make the key the app is signed with. It asks you to choose a password, and puts the key in your Documents
+   folder, never in the project. Back up both: without them no installed copy can ever be updated.
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File C:\Projects\plane-app-unity\tools\make-signing-key.ps1
+   ```
+3. Build. It asks for that password, and the first time takes a good while:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File C:\Projects\plane-app-unity\tools\build.ps1 -For Android
+   ```
+   The app is then at `Build\Android\full-envelope-unity.apk`. Add `-Publish` to also put it on the Releases page (the repository's owner only).
+
+## How to fly
+
+Hold the phone in landscape **like a steering wheel**: turn it to roll, tip the top edge away to lower the nose, towards you to raise it.
+However you hold it when a flight starts counts as the centre. Prefer thumbs? **MENU → Settings → Controls** gives you a touch stick on the right half of the screen.
+
+| | Phone | Windows keyboard | Gamepad |
+|---|---|---|---|
+| Pitch and roll | tilt, or touch stick | arrow keys (down pulls up) | left stick |
+| Rudder | by itself | A, D | shoulder buttons |
+| Throttle | slider on the left | W, S, or the slider | triggers |
+| Gear, flaps | **GEAR**, **FLAPS** | G, F | X, d-pad down |
+| Wheel brakes, speed brake | **BRAKE**, **SPD BRK** | B, X | B, d-pad up |
+| Change camera | the button named after the view | V | Y |
+| Move the camera | drag; pinch to zoom; double-tap resets | drag; wheel; double-click | |
+| Drop the rocket plane | **DROP** | R | d-pad right |
+| Fire (dogfight) | **FIRE** | Space | A |
+| Menu | **MENU** or Back | Esc | Start |
+
+- **Take off**: release the **BRAKE**, throttle to the top (orange is afterburner), and at about 155 knots in the fighter raise the nose
+  about 10°. Then **GEAR** and **FLAPS** up.
+- **Land**: **MENU → Final approach** practises just that. Gear and flaps down, about 150 knots, aim for the near end of the
+  runway, ease the nose up just before touchdown, throttle to idle, **BRAKE**.
+- **Find the airport**: everything in light blue is about the airport. The arrow at the top says which way to turn, the number how far it is.
+- The controls won't let you pull past the aircraft's g limit or its stall.
+
+**The aircraft** (MENU → Aircraft): a stealth fighter, a swing-wing bomber, a flying-wing bomber, a Mach 3 reconnaissance jet, a
+Mach 3 bomber with folding wingtips, a heavy bomber, and a rocket plane that drops from under the heavy bomber's wing.
+**Challenges**: a mountain course through 16 rings, and a dogfight against three opponents. **Environment**: the time of day,
+cloud, rain, thunderstorms, wind and turbulence.
+
+The [original's README](https://github.com/Blueangelman36/full-envelope#how-to-fly) describes each aircraft, start point and
+challenge in full, and all of it holds here.
+
+## How it works (simple breakdown)
+
+- **Physics** (`Assets/FullEnvelope/Scripts/Sim`): the original's flight model, ported line by line to C#: a rigid body
+  stepped 240 times a second, the 1976 standard atmosphere, lift and drag that change with Mach number, engines,
+  sprung landing gear, wind and turbulence. No Unity in it, so it is tested by itself.
+- **Pictures** (`Scripts/Game`, `Shaders`): Unity's Universal Render Pipeline with shaders of its own for ground, sky, clouds, trees and aircraft. The
+  only things loaded are the models and a block of noise; every colour and pattern is computed.
+- **Models** (`Resources/Models`): exported from the original's own code, part by part, so flaps, gear and wings move.
+- **Updates**: when it opens, the app reads this repository's public Releases list and says if there is a newer build. That is the
+  only thing it uses the internet for, and Settings can turn it off.
+- **Cost**: $0. Unity Personal is free for a hobby project (its terms set an income limit).
+
+[AGENTS.md](AGENTS.md) has the details for changing it.
+
+## What the tests check
+
+`tools\test.ps1` runs all of it on this computer:
+
+- **The simulation by itself** (133 checks, about 2 seconds, also on GitHub at every push): recorded flights from the original must come out within
+  5 cm after 36 seconds, ground heights, traffic and challenges must match the original's, and the aircraft must take off, reach their speeds,
+  pull to their g limits and no further, fly hands off, and land the way they should.
+- **The same inside Unity**, plus: every aircraft has its model, and the update check decides correctly.
+- **The real app, flown by a script** (`FullEnvelope.exe -try`, half a minute): takes off with the keyboard, rolls, uses the mouse on buttons,
+  throttle and menus, changes settings, flies all seven aircraft and starts and leaves a challenge.
+
+Pictures are checked by eye: `FullEnvelope.exe -shots tools\shots.txt -out Shots` takes a set.
+
+## What is not verified
+
+- **It hasn't been flown on a phone.** Tilt, touch with several fingers, the Back button and notches are written but untried there.
+- **Speed on a phone is unknown.** On a laptop with a GeForce GTX 1650 Ti a frame at High takes 5 to 9 ms at 1600 x 740. A phone is several
+  times slower. Android starts at Medium; Low is there if that isn't enough.
+- **Gamepads** are written for but none was plugged in.
+- The aircraft are built from public figures for their class. They fly plausibly; they are not data from any manufacturer.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| It stutters | **MENU → Settings → Graphics**: Medium, then Low. **Frame rate: shown** tells you what it does. |
+| The phone says the app wasn't installed | An older copy signed with another key is there. Uninstall that first (its settings go with it). It doesn't clash with the original Full Envelope: they are two apps. |
+| "No tilt sensor" | Switch to the touch stick in Settings. |
+| Unity says the project is already open | Close the editor before running anything in `tools`. |
+| `Unity's Android modules aren't installed yet` | [Build the Android app](#build-the-android-app), step 1. |
+| A script "cannot be loaded because running scripts is disabled" | Start it as shown, with `powershell -ExecutionPolicy Bypass -File`. |
+
+## Licence
+
+[MIT](LICENSE), like the original. Unity itself is not included and has its own terms.

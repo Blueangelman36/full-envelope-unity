@@ -1,0 +1,11 @@
+{
+    "name": "FullEnvelope.Game",
+    "rootNamespace": "FullEnvelope.Game",
+    "references": [
+        "FullEnvelope.Sim",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "autoReferenced": true
+}

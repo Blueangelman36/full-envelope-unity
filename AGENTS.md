@@ -1,0 +1,76 @@
+# For agents and developers
+
+Full Envelope rebuilt in Unity: the same flight simulation as
+[full-envelope](https://github.com/Blueangelman36/full-envelope) (Kotlin, OpenGL ES), ported to C#, with new
+graphics. The README is for the person who flies it; this file is for whoever changes it.
+
+## Rules
+
+- **The simulation is a port, not a rewrite.** `Scripts/Sim` follows the original file by file and is held to it by
+  `Tests/Sim/Parity.cs`: recorded flights from the original must end within 5 cm after
+  36 seconds (when ported they were within 0.0001 mm). If you want to
+  change how something flies, change the original first, record again (`tools/export`), then port it. If you change it only here, say so in the README.
+- `Scripts/Sim` uses no Unity at all (its asmdef forbids it), so its checks run anywhere in two seconds. Keep it so.
+- **C# 9** everywhere: that is what Unity compiles.
+- **Unity 6000.0** (long-term support), as `ProjectVersion.txt` says. It can't go back to an older version by editing that file: assets saved by a newer one don't
+  build. Delete `Made/` and `UniversalRenderPipelineGlobalSettings.asset` and run the setup, which makes them again.
+- Never rename aircraft ids (`asf`, `swb`, `fwb`, `m3r`, `m3b`, `hb`, `rp`), `ChallengeKind`, `TrafficMode` or the
+  keys in `Settings.cs`: they are saved on people's phones.
+- Never change the application id in `ProjectSetup.cs`. A phone would take the next version for another app.
+- The repository is public. No keys, passwords or personal details, in files or in commits.
+- **Content**: original art, names and code; aircraft are described by class. Real markings on the models are wanted; no agency logos
+  on the icon, in menus or on releases. It should look like a simulator, not a game: muted colours, green only on the head-up display.
+- Challenges are flown in `Weather.Still`, or best times would mean nothing.
+- The README says what is **not** verified. Keep that list true.
+
+## Where things are
+
+| Folder | What |
+|---|---|
+| `Assets/FullEnvelope/Scripts/Sim` | Flight model, atmosphere, weather, terrain heights, traffic, challenges |
+| `Assets/FullEnvelope/Scripts/Game` | Everything Unity: `App` (start here), `Session`, `Stage` (draws a frame), `CameraRig`, `Controls`, `Hud`, `Menu` |
+| `Assets/FullEnvelope/Shaders` | `Core.hlsl` is shared by all of them |
+| `Assets/FullEnvelope/Editor` | `ProjectSetup` makes every asset in `Made/`, the scene and the player settings; `Builds` |
+| `Assets/FullEnvelope/Made` | Made by `ProjectSetup`. Don't edit by hand: change the script and run it (menu: Full Envelope, Set up the project) |
+| `Assets/FullEnvelope/Resources/Models` | The aircraft and buildings, exported from the original by `tools/export`; layout in `Export.kt`, read by `ModelFile.cs` |
+| `Assets/FullEnvelope/Tests` | `Sim` runs with and without Unity; `Golden` holds the recorded flights |
+
+## How it draws, in short
+
+- **Axes.** The simulation: x north or forward, y east or right, z down. Unity: x east, y up, z north. `Axes.cs`
+  converts. One is right-handed and one left-handed: turns change sign.
+- **The camera stays at the origin** and everything is placed from it every frame, from doubles. That is why nothing
+  shakes 500 km out. A script that expects world positions in `transform.position` will be wrong.
+- **The ground** (`Ground.cs`, `Terrain.shader`): nested grids; heights are computed in the vertex shader by
+  `TerrainHeight.hlsl`, which must give what `Terrain.cs` gives, because the wheels stand on the latter.
+- **`Woods.cs` follows `GroundColour.hlsl`**: real trees stand where the shader paints woods. Change both.
+- **Sky** (`SkyLight.cs`, `AirTables.shader`): the air's scattering worked out into small tables, then read by
+  everything that fades with distance. `SkyLight.Through` repeats `Scatter.hlsl` on the CPU for the sun's colour.
+- **Clouds** (`CloudField.cs`, `CloudsFeature.cs`, `Clouds.shader`): a map of a 32 km square, given depth by marching through it.
+  Storms stand where the simulation's updraughts are (`Storms.All`).
+- Colours carried over from the original were chosen on screen and go through `Paint()` in shaders.
+
+## Checking a change
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\test.ps1
+```
+
+runs everything: the simulation alone, then inside Unity, then the Windows build flown by a script (`Tryout.cs`, `-try`). Build first,
+or that last part tests an old copy. The project must not be open in the editor meanwhile.
+GitHub runs only the first half, since Unity's free licence can't be used there.
+
+For anything that shows, build for Windows (`tools\build.ps1`) and **look at it**:
+
+```powershell
+.\Build\Windows\FullEnvelope.exe -shots tools\shots.txt -out Shots -screen-width 1600 -screen-height 740
+```
+
+takes the pictures listed in `tools/shots.txt` (what the words mean: `Shots.cs`) and writes frame times in its log.
+A Windows PC is not a phone: frame times there only compare one change with another.
+
+## Shipping
+
+`tools\build.ps1 -For Android -Publish`, on the owner's PC, with the owner's key and password. Raise `Number` in
+`ProjectSetup.cs` first and run the setup: it is the version code, the last figure of the version, and the release's tag
+(`build-<number>`), which the app's update check compares. Never publish a debug-signed or unsigned build.
