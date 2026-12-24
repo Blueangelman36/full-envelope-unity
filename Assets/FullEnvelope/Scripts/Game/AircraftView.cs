@@ -15,8 +15,14 @@ namespace FullEnvelope.Game
         public readonly AircraftSpec spec;
         public readonly ModelFile file;
         public readonly GameObject root;
+        /// <summary>The same parts with a fraction of the triangles.</summary>
+        private readonly Mesh[] plain;
+        private bool usesPlain;
+        /// <summary>How many of its lengths away an aircraft is drawn from its plain copy; 0: always, but for the pilot's.</summary>
+        public static float FineWithin = 7f;
         private readonly Transform[] parts;
         private readonly MeshRenderer[] renderers;
+        private readonly MeshFilter[] filters;
         private readonly Transform[] flames;
         private readonly MeshRenderer[] flameRenderers;
         private readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
@@ -28,6 +34,21 @@ namespace FullEnvelope.Game
         {
             if (!Files.TryGetValue(id, out var f)) Files[id] = f = ModelFile.Load(id);
             return f;
+        }
+
+        /// <summary>The far copy's meshes, one for each part of the near one.</summary>
+        private static Mesh[] Plain(string id, ModelFile near)
+        {
+            var far = FileOf(id + "-far").parts;
+            if (far.Length != near.parts.Length) throw new InvalidOperationException(id + "'s far copy has other parts: export the models again");
+            var m = new Mesh[far.Length];
+            for (int i = 0; i < m.Length; i++)
+            {
+                if (far[i].kind != near.parts[i].kind) throw new InvalidOperationException(id + "'s far copy has its parts in another order: export the models again");
+                // Only the pilot sees the cockpit, and from half a metre.
+                m[i] = far[i].kind == PartKind.COCKPIT || far[i].kind == PartKind.PROW ? near.parts[i].mesh : far[i].mesh;
+            }
+            return m;
         }
 
         /// <summary>late: drawn after the clouds, which keeps its edges clean against them. For the few that are near.</summary>
@@ -48,12 +69,15 @@ namespace FullEnvelope.Game
             inside.SetFloat("_Indoors", 1);
             parts = new Transform[file.parts.Length];
             renderers = new MeshRenderer[parts.Length];
+            filters = new MeshFilter[parts.Length];
+            plain = Plain(spec.id, file);
             for (int i = 0; i < parts.Length; i++)
             {
                 var p = file.parts[i];
                 var go = new GameObject(p.kind.ToString());
                 go.transform.SetParent(root.transform, false);
-                go.AddComponent<MeshFilter>().sharedMesh = p.mesh;
+                filters[i] = go.AddComponent<MeshFilter>();
+                filters[i].sharedMesh = p.mesh;
                 var r = go.AddComponent<MeshRenderer>();
                 r.sharedMaterial = p.kind == PartKind.CANOPY ? kit.glass : p.kind == PartKind.COCKPIT ? inside : skin;
                 r.lightProbeUsage = LightProbeUsage.Off;
@@ -140,6 +164,13 @@ namespace FullEnvelope.Game
                 });
             }
             if (instruments != null && instruments.body.activeSelf != inside) instruments.body.SetActive(inside);
+            // A little further out than in, so that it doesn't flicker between the two.
+            bool wantPlain = at.Length() > spec.lengthM * FineWithin * (usesPlain ? 0.9 : 1.0);
+            if (wantPlain != usesPlain)
+            {
+                usesPlain = wantPlain;
+                for (int i = 0; i < parts.Length; i++) filters[i].sharedMesh = usesPlain ? plain[i] : file.parts[i].mesh;
+            }
             double sweep = sweepRange * t.wingSweep;
             bool strobe = StrobeOn(t.timeS) && !t.crashed;
             for (int i = 0; i < parts.Length; i++)

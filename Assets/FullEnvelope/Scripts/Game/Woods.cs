@@ -143,9 +143,10 @@ namespace FullEnvelope.Game
             bool alongX = Hash(kx + 17f, ky + 17f) > 0.5f;
             double split = 0.3 + 0.4 * Hash(kx + 31f, ky + 31f);
             double a = alongX ? fx : fy, b = alongX ? fy : fx;
+            split += (Hash(kx + 23f, ky + 23f) - 0.5) * 0.36 * (b - 0.5);
             float side = a >= split ? 1f : 0f;
             float h = Hash(kx + 43f + side * 7f, ky + 43f + side * 7f);
-            double split2 = 0.32 + 0.5 * h;
+            double split2 = 0.32 + 0.5 * h + (Hash(kx + 57f + side * 3f, ky + 57f + side * 3f) - 0.5) * 0.36 * (a - 0.5);
             double e = Math.Min(Math.Min(Math.Min(fx, 1 - fx), Math.Min(fy, 1 - fy)), Math.Abs(a - split)) * 400.0;
             if (h < 0.72f) e = Math.Min(e, Math.Abs(b - split2) * 400.0);
             double k = 0;

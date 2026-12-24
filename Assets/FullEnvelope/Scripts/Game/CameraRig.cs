@@ -44,6 +44,8 @@ namespace FullEnvelope.Game
         private Vec3? flyBy;
         /// <summary>How far the outside camera has moved back to take in both aircraft of a wing drop, 0 to 1.</summary>
         private double pair;
+        /// <summary>What the outside views look at, in the aircraft's axes: its middle, except for close-up pictures (Shots).</summary>
+        public Vec3 aim = Vec3.Zero;
         /// <summary>How far the pilot's head has moved, in the aircraft's axes.</summary>
         public Vec3 Head { get; private set; }
 
@@ -103,7 +105,7 @@ namespace FullEnvelope.Game
                     // Round the aircraft in its own frame: smoothed for chase, rigid for locked.
                     var frame = view == CameraView.Chase ? chase : t.attitude;
                     double length = spec.lengthM;
-                    var middle = t.position;
+                    var middle = t.position + frame.Rotate(aim);
                     double lower = 0;
                     if (mate != null && pair > 0.001)
                     {
@@ -118,8 +120,8 @@ namespace FullEnvelope.Game
                     double yaw = M.Rad(adj.yawDeg), el = M.Rad(M.Clamp(Elevation - lower + adj.pitchDeg, -75, 80));
                     var eye = middle + frame.Rotate(new Vec3(-Math.Cos(el) * Math.Cos(yaw), Math.Cos(el) * Math.Sin(yaw), -Math.Sin(el)) * dist);
                     // Aim a little above the aircraft, so it sits below the middle of the picture.
-                    var target = middle + frame.Rotate(new Vec3(0, 0, -0.11 * dist));
-                    shot = new Shot(eye, (target - eye).Normalized(), frame.Rotate(new Vec3(0, 0, -1)), Fov, M.Clamp(0.03 * dist, 0.3, 2.0));
+                    var target = aim.Length() > 0 ? middle : middle + frame.Rotate(new Vec3(0, 0, -0.11 * dist));
+                    shot = new Shot(eye, (target - eye).Normalized(), frame.Rotate(new Vec3(0, 0, -1)), Fov, M.Clamp(0.03 * dist, 0.1, 2.0));
                     break;
                 }
             }

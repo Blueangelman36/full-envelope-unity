@@ -130,6 +130,7 @@ namespace FullEnvelope.Game
             ground.Detail(high ? 64 : low ? 32 : 48, high ? 4 : low ? 8 : 6);
             woods.Reach = high ? 1800 : low ? 700 : 1200;
             woods.NearReach = high ? 450 : low ? 0 : 250;
+            AircraftView.FineWithin = high ? 7f : low ? 0f : 3.5f;
             CloudsFeature.Shrink = high ? 2 : low ? 4 : 3;
             CloudsFeature.Steps = high ? 72 : low ? 28 : 44;
             CloudsFeature.LightSteps = high ? 5 : low ? 3 : 4;
@@ -270,13 +271,14 @@ namespace FullEnvelope.Game
         private void Gates(ChallengeState c, Vec3 eye)
         {
             if (c == null) return;
-            for (int i = 0; i < Math.Min(3, c.gates.Length); i++)
+            // The next one, and the two after it.
+            for (int i = c.next; i < Math.Min(c.next + 3, c.gates.Length); i++)
             {
                 var g = c.gates[i];
                 var at = Matrix4x4.TRS((g.position - eye).ToUnity(), Quaternion.LookRotation(g.way.ToUnity()), Vector3.one);
                 var p = new RenderParams(kit.solid) { camera = camera, shadowCastingMode = ShadowCastingMode.Off };
                 p.worldBounds = new Bounds(at.GetColumn(3), Vector3.one * 260f);
-                Graphics.RenderMesh(p, i == 0 ? nextRing : ring, 0, at);
+                Graphics.RenderMesh(p, i == c.next ? nextRing : ring, 0, at);
             }
         }
 

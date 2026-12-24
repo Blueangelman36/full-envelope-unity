@@ -88,7 +88,7 @@ Shader "FullEnvelope/Solid"
                 return float3(n, (1.0 - smoothstep(0.006, 0.006 + px, d)) * min(1.0, 0.013 / px), s);
             }
 
-            float4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
+            float4 Frag(Varyings i) : SV_Target
             {
                 float3 shown = i.colour.rgb;
                 float gloss = i.colour.a;
@@ -99,9 +99,12 @@ Shader "FullEnvelope/Solid"
                 }
                 gloss = (gloss * 255.0 - 1.0) / 254.0;
                 float3 n = normalize(i.normal);
-                if (!front) n = -n;
                 float3 v = normalize(-i.rel);
+                // Which side is seen comes from the shape itself: going from the models' right-handed axes to
+                // Unity's left-handed ones turns every triangle round, so SV_IsFrontFace would say the opposite.
                 float3 flat_ = normalize(cross(ddy(i.rel), ddx(i.rel)));
+                if (dot(flat_, v) < 0.0) flat_ = -flat_;
+                if (dot(n, flat_) < -0.05) n = -n;
                 float metal = 0.0;
                 float rough = lerp(0.85, 0.08, saturate(gloss));
 
@@ -144,9 +147,16 @@ Shader "FullEnvelope/Solid"
                         float r = length(float2(frac(along / 0.055) - 0.5, (abs(wing ? p2.z : p1.z) - 0.030) / 0.055));
                         shown *= 1.0 - 0.20 * smoothstep(0.17, 0.10, r) * (1.0 - smoothstep(0.003, 0.008, px));
                     }
-                    // Metal sheet between frames is never quite flat: it shows in what it mirrors.
-                    float wave = (1.0 - smoothstep(0.01, 0.12, px)) * 0.012;
-                    n = normalize(n + flat_ * 0.0 + (float3(ValueNoise(lp.xy * 2.2 + 11.0), ValueNoise(lp.yx * 2.2 + 31.0), ValueNoise(lp.xz * 2.2 + 71.0)) - 0.5) * wave);
+                    // Metal sheet between frames is never quite flat, and no two panels lie at quite the same
+                    // angle: it shows in what they mirror. At a joint each sheet's edge turns down into the gap.
+                    float close = 1.0 - smoothstep(0.01, 0.12, px);
+                    float3 bent = (float3(ValueNoise(lp.xy * 2.2 + 11.0), ValueNoise(lp.yx * 2.2 + 31.0), ValueNoise(lp.xz * 2.2 + 71.0)) - 0.5) * 0.016 * close;
+                    bent += (float3(Lattice(int2((int)p1.x + 3, (int)p2.x + 17)), Lattice(int2((int)p1.x + 29, (int)p2.x + 5)), Lattice(int2((int)p1.x + 43, (int)p2.x + 61))) - 0.5) * 0.022 * _Skin.w;
+                    float2 lip = float2(p1.z, p2.z);
+                    lip = sign(lip) * (1.0 - smoothstep(0.004, 0.022 + px, abs(lip))) * float2(1.0, keep) * -0.30 * saturate(0.012 / px);
+                    float3 out1 = level ? float3(0.0, 1.0, 0.0) : float3(0.0, 0.0, 1.0);
+                    bent += wing ? out1 * lip.x + float3(lip.y, 0.0, 0.0) : float3(lip.x, 0.0, 0.0) + out1 * lip.y;
+                    n = normalize(n + TransformObjectToWorldDir(float3(bent.y, -bent.z, bent.x), false));
                     rough = saturate(lerp(0.78, 0.22, _Skin.z) + (blotch - 0.5) * 0.16 + (tone * 0.10) + 0.12 * lines);
                     metal = 0.12 * _Skin.z;
                 }

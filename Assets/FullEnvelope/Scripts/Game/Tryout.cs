@@ -49,6 +49,38 @@ namespace FullEnvelope.Game
 
         private Vector2 Button(Act a) => app.controls.buttons.Find(b => b.act == a).rect.center;
 
+        /// <summary>
+        /// Through every ring of the mountain run but the last (finishing would put a time in the records):
+        /// after each, the marker must be on the next one, not on the one just flown through.
+        /// </summary>
+        private IEnumerator Race()
+        {
+            var s = app.session;
+            app.menu.Open(Page.Challenges);
+            yield return Frames(3);
+            yield return Choose(Challenge.Label(ChallengeKind.MountainRun));
+            yield return Click(app.controls.FireButton().center);
+            Check(s.challenge != null && s.challenge.kind == ChallengeKind.MountainRun && !s.paused, "the mountain run starts");
+            if (s.challenge == null) yield break;
+            var gates = s.challenge.gates;
+            bool Marked(int ring) => app.sights.marks.Exists(m => m.kind == MarkKind.Ring && Math.Abs(m.distanceM - (gates[ring].position - s.now.position).Length()) < 30);
+            Check(Marked(0), "ring 1 is marked first");
+            int right = 0;
+            for (int i = 0; i < gates.Length - 1; i++)
+            {
+                var g = gates[i];
+                s.sim.Place(g.position - g.way * 150.0, g.way * 220.0, Quat.FromEuler(0, Math.Asin(-g.way.z), Math.Atan2(g.way.y, g.way.x)), 0.8);
+                app.rig.Restart(s.sim);
+                float limit = Time.unscaledTime + 3f;
+                while (s.challenge != null && s.challenge.next == i && Time.unscaledTime < limit) yield return null;
+                yield return Frames(2);
+                if (s.challenge != null && s.challenge.next == i + 1 && s.challenge.missed == 0 && Marked(i + 1)) right++;
+            }
+            Check(right == gates.Length - 1, $"after each ring the next one is marked: {right} of {gates.Length - 1}");
+            yield return Tap(Key.Escape);
+            yield return Choose("Leave the challenge");
+        }
+
         private IEnumerator Start()
         {
             Application.runInBackground = true;
@@ -134,6 +166,7 @@ namespace FullEnvelope.Game
             yield return Tap(Key.Escape);
             yield return Choose("Leave the challenge");
             Check(s.challenge == null && s.sim.spec.id == s.settings.aircraft, "leaving it brings back your own aircraft");
+            yield return Race();
             kept.Save();
             Debug.Log(failed == 0 ? "TRY everything worked" : "TRY " + failed + " failed");
             Application.Quit(failed == 0 ? 0 : 1);

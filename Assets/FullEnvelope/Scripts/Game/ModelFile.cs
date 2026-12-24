@@ -30,7 +30,7 @@ namespace FullEnvelope.Game
         public Mesh mesh;
     }
 
-    /// <summary>A model written by tools/export: see Export.kt for the layout. Everything little-endian.</summary>
+    /// <summary>A model written by tools/models: see Export.kt for the layout. Everything little-endian.</summary>
     public sealed class ModelFile
     {
         private const int Magic = 0x31414546; // "FEA1"

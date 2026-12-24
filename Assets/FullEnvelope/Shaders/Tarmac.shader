@@ -108,7 +108,7 @@ Shader "FullEnvelope/Tarmac"
                     paint *= 1.0 - 0.45 * rubber;
                 }
                 // Paint worn through to the surface in places.
-                paint *= 1.0 - 0.35 * smoothstep(0.55, 0.8, fnoise(at * 2.3)) * (1.0 - smoothstep(0.1, 0.8, worst));
+                paint *= 1.0 - 0.30 * smoothstep(0.45, 0.95, 0.55 * fnoise(at * 6.1) + 0.45 * fnoise(at * 17.0)) * (1.0 - smoothstep(0.03, 0.3, worst)) - 0.10 * fnoise(at / 5.0);
                 col = lerp(col, paintCol * (0.92 + 0.08 * grain), paint);
                 rough = lerp(rough, 0.5, paint);
                 // Rain leaves it dark and shining.

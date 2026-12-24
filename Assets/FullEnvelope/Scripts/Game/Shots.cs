@@ -13,6 +13,8 @@ namespace FullEnvelope.Game
     /// </summary>
     public sealed class Shots : MonoBehaviour
     {
+        /// <summary>Close-ups are taken without the instruments.</summary>
+        public static bool Bare { get; private set; }
         private App app;
         private string list, folder;
 
@@ -44,7 +46,10 @@ namespace FullEnvelope.Game
             {
                 var words = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
                 if (words.Length == 0 || words[0].StartsWith("#")) continue;
-                double frame = Pose(words);
+                double frame;
+                // A mistake in the list would otherwise leave the program waiting for ever.
+                try { frame = Pose(words); }
+                catch (Exception e) { Debug.LogError($"SHOT {words[0]}: {e.Message}"); Application.Quit(1); yield break; }
                 app.stage.still = true;
                 // The first frames after a change compile shaders and fill tables.
                 for (int i = 0; i < 6; i++) { app.Frame(i < 4 ? 0 : 1.0 / 60); yield return new WaitForEndOfFrame(); }
@@ -72,6 +77,8 @@ namespace FullEnvelope.Game
             var view = CameraView.Chase;
             bool gear = false, menu = false, drop = false;
             double flaps = 0;
+            bool brake = false;
+            var aim = Vec3.Zero;
             string page = null;
             foreach (string w in words)
             {
@@ -109,6 +116,9 @@ namespace FullEnvelope.Game
                     case "menu": menu = true; page = v; break;
                     case "drop": drop = N() > 0; break;
                     case "time": time = N(); break;
+                    // Close up: a point of the aircraft to look at (metres forward, right, down of its middle), and no instruments.
+                    case "aim": { var a = v.Split(','); aim = new Vec3(double.Parse(a[0], CultureInfo.InvariantCulture), double.Parse(a[1], CultureInfo.InvariantCulture), double.Parse(a[2], CultureInfo.InvariantCulture)); break; }
+                    case "brake": brake = N() > 0; break;
                     case "symbols": set.outsideSymbols = N() > 0; break;
                 }
             }
@@ -117,6 +127,8 @@ namespace FullEnvelope.Game
             if (challenge != null) s.Start(challenge.Value);
             else s.Select(set.aircraft, start);
             rigView(view, new CamAdjust(yaw, pitch, zoom));
+            app.rig.aim = aim;
+            Bare = aim.Length() > 0;
             if (height != null)
             {
                 double psi = M.Rad(heading ?? 0), g = M.Rad(climb ?? 0), v = speed ?? 200;
@@ -126,7 +138,7 @@ namespace FullEnvelope.Game
                 if (gear && !s.sim.GearDown) s.ToggleGear();
             }
             bool runway = start == StartPoint.Runway || (start == null && height == null && challenge == null);
-            s.input = new PilotInput { throttle = throttle, flaps = flaps, brakes = runway && throttle < 0.1, pitch = pull, roll = roll };
+            s.input = new PilotInput { throttle = throttle, flaps = flaps, brakes = runway && throttle < 0.1, pitch = pull, roll = roll, speedBrake = brake };
             // Long enough ago for trails, gear and the chase camera to have caught up.
             for (double t = 0; t < run; t += 1.0 / 60) { s.Step(1.0 / 60); app.rig.Take(s.now, s.sim.spec, 1.0 / 60, false); app.stage.Follow(s); }
             if (drop) s.Drop();

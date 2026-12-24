@@ -1,7 +1,6 @@
-// Exports from the original Full Envelope (Kotlin) what this project takes from it as data:
+// Exports from the original Full Envelope (Kotlin) what this project takes from it as data, for its
+// tests (the 3D models are made by tools/models):
 //
-//   models/<id>.bytes   each aircraft's 3D model, part by part (see ModelFile.cs)
-//   models/airfield.bytes, villages.bytes, windsock.bytes
 //   golden/flights.txt  flights flown by the original flight model, for the parity tests
 //   golden/world.txt    terrain heights, random numbers, traffic and challenges, likewise
 //
@@ -9,94 +8,9 @@
 // Run it with tools/export/export.ps1.
 
 import jetsim.physics.*
-import jetsim.render.*
-import java.io.ByteArrayOutputStream
-import java.io.DataOutputStream
 import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import kotlin.math.cos
-import kotlin.math.roundToInt
 import kotlin.math.sin
-
-private class Out {
-    private val bytes = ByteArrayOutputStream()
-    private val data = DataOutputStream(bytes)
-    private fun put(n: Int, fill: (ByteBuffer) -> Unit) = data.write(ByteBuffer.allocate(n).order(ByteOrder.LITTLE_ENDIAN).also(fill).array())
-    fun int(v: Int) = put(4) { it.putInt(v) }
-    fun float(v: Double) = put(4) { it.putFloat(v.toFloat()) }
-    fun short(v: Int) = put(2) { it.putShort(v.toShort()) }
-    fun byte(v: Int) = data.write(v)
-    fun vec(v: Vec3) { float(v.x); float(v.y); float(v.z) }
-    fun text(s: String) { val b = s.toByteArray(Charsets.UTF_8); int(b.size); data.write(b) }
-    fun save(f: File) { f.parentFile.mkdirs(); f.writeBytes(bytes.toByteArray()) }
-}
-
-/** A mesh with equal vertices shared: position as floats, normal in 16 bits, colour in 8, gloss with 0 kept for lights. */
-private fun Out.mesh(m: FloatArray): Pair<Int, Int> {
-    val seen = LinkedHashMap<List<Int>, Int>()
-    val index = IntArray(m.size / 10)
-    for (v in index.indices) {
-        val i = v * 10
-        val key = ArrayList<Int>(10)
-        for (k in 0..2) key += java.lang.Float.floatToIntBits(m[i + k] + 0f)
-        for (k in 3..5) key += (m[i + k].coerceIn(-1f, 1f) * 32767).roundToInt()
-        for (k in 6..8) key += (m[i + k].coerceIn(0f, 1f) * 255).roundToInt()
-        key += if (m[i + 9] < 0) 0 else 1 + (m[i + 9].coerceIn(0f, 1f) * 254).roundToInt()
-        index[v] = seen.getOrPut(key) { seen.size }
-    }
-    int(seen.size)
-    int(index.size)
-    for (k in seen.keys) {
-        for (j in 0..2) int(k[j])
-        for (j in 3..5) short(k[j])
-        for (j in 6..9) byte(k[j])
-    }
-    for (i in index) int(i)
-    return seen.size to index.size / 3
-}
-
-private fun Out.part(p: Part): Pair<Int, Int> {
-    text(p.kind.name)
-    vec(p.pivot); vec(p.axis.normalized()); float(p.side); int(p.leg); float(p.travel)
-    val s = p.swingPivot
-    int(if (s == null) 0 else 1)
-    vec(s ?: Vec3.ZERO)
-    return mesh(p.mesh)
-}
-
-private const val MAGIC = 0x31414546   // "FEA1"
-
-private fun aircraft(dir: File) {
-    for (spec in Aircraft.all) {
-        val m = AircraftModels.build(spec)
-        val o = Out()
-        o.int(MAGIC)
-        o.float(m.skin.panelM.toDouble()); o.float(m.skin.sweep.toDouble()); o.float(m.skin.gloss.toDouble()); o.float(m.skin.wear.toDouble())
-        o.int(if (m.skin.twoGreys) 1 else 0)
-        o.float(m.flameWidth); o.float(m.flameLength); o.float(m.radius)
-        val (z, q) = AircraftModels.stance(spec)
-        o.float(-z); o.float(q.pitch())
-        val parts = m.parts.filter { it.mesh.isNotEmpty() }
-        o.int(parts.size)
-        var v = 0; var t = 0
-        for (p in parts) { val (a, b) = o.part(p); v += a; t += b }
-        o.save(File(dir, "${spec.id}.bytes"))
-        println("${spec.id}: ${parts.size} parts, $v vertices, $t triangles")
-    }
-    fun single(name: String, mesh: FloatArray) {
-        val o = Out()
-        o.int(MAGIC)
-        repeat(4) { o.float(0.0) }; o.int(0); o.float(1.0); o.float(1.0); o.float(0.0); o.float(0.0); o.float(0.0)
-        o.int(1)
-        val (v, t) = o.part(Part(PartKind.BODY, mesh))
-        o.save(File(dir, "$name.bytes"))
-        println("$name: $v vertices, $t triangles")
-    }
-    single("airfield", Meshes.buildings())
-    single("windsock", Meshes.windsock())
-    single("villages", MeshBuilder().also { Villages.build(it) { n, e -> -Terrain.height(e, n) } }.build())
-}
 
 private fun n(vararg v: Double) = v.joinToString(" ")
 private fun n(v: Vec3) = n(v.x, v.y, v.z)
@@ -185,7 +99,6 @@ private fun world(f: File) {
 }
 
 fun main(args: Array<String>) {
-    aircraft(File(args[0]))
-    flights(File(args[1], "flights.txt"))
-    world(File(args[1], "world.txt"))
+    flights(File(args[0], "flights.txt"))
+    world(File(args[0], "world.txt"))
 }

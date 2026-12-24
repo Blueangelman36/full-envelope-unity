@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using FullEnvelope.Game;
 using FullEnvelope.Sim;
 using NUnit.Framework;
@@ -47,7 +48,13 @@ namespace FullEnvelope.Tests
         [Test]
         public void EveryAircraftHasAModel()
         {
-            foreach (var a in Aircraft.All) Assert.IsNotNull(Resources.Load<TextAsset>("Models/" + a.id), a.id);
+            foreach (var a in Aircraft.All) 
+            {
+                Assert.IsNotNull(Resources.Load<TextAsset>("Models/" + a.id), a.id);
+                ModelFile near = ModelFile.Load(a.id), far = ModelFile.Load(a.id + "-far");
+                Assert.AreEqual(near.parts.Select(p => p.kind), far.parts.Select(p => p.kind), a.id + ": the far copy has the same parts, in the same order");
+                Assert.Less(far.parts.Sum(p => (long)p.mesh.GetIndexCount(0)), near.parts.Sum(p => (long)p.mesh.GetIndexCount(0)) * 0.75, a.id + ": the far copy is lighter");
+            }
         }
     }
 }

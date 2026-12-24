@@ -32,7 +32,9 @@ graphics. The README is for the person who flies it; this file is for whoever ch
 | `Assets/FullEnvelope/Shaders` | `Core.hlsl` is shared by all of them |
 | `Assets/FullEnvelope/Editor` | `ProjectSetup` makes every asset in `Made/`, the scene and the player settings; `Builds` |
 | `Assets/FullEnvelope/Made` | Made by `ProjectSetup`. Don't edit by hand: change the script and run it (menu: Full Envelope, Set up the project) |
-| `Assets/FullEnvelope/Resources/Models` | The aircraft and buildings, exported from the original by `tools/export`; layout in `Export.kt`, read by `ModelFile.cs` |
+| `Assets/FullEnvelope/Resources/Models` | The aircraft and buildings, made by `tools/models` (layout in its `Export.kt`, read by `ModelFile.cs`). `<id>-far` is the same aircraft with fewer triangles. Don't edit by hand |
+| `tools/models` | The Kotlin that builds the models, over the original's classes at a fixed commit. `ModelKit.kt` has what they share, `Carve.kt` cuts the openings, `OpenEdges.kt` refuses gaps |
+| `tools/export` | Records the original's flights for `Golden` |
 | `Assets/FullEnvelope/Tests` | `Sim` runs with and without Unity; `Golden` holds the recorded flights |
 
 ## How it draws, in short
@@ -41,6 +43,8 @@ graphics. The README is for the person who flies it; this file is for whoever ch
   converts. One is right-handed and one left-handed: turns change sign.
 - **The camera stays at the origin** and everything is placed from it every frame, from doubles. That is why nothing
   shakes 500 km out. A script that expects world positions in `transform.position` will be wrong.
+- **Aircraft** (`AircraftView.cs`): one mesh a part, swapped for the far copy by distance (`FineWithin`, set for each graphics level in `Stage.Quality`). Both copies must have
+  the same parts in the same order. A vertex colour's alpha is its gloss: 0 a lamp, 0.25 to 0.35 painted skin with panel joints, above 0.9 glass.
 - **The ground** (`Ground.cs`, `Terrain.shader`): nested grids; heights are computed in the vertex shader by
   `TerrainHeight.hlsl`, which must give what `Terrain.cs` gives, because the wheels stand on the latter.
 - **`Woods.cs` follows `GroundColour.hlsl`**: real trees stand where the shader paints woods. Change both.
@@ -68,6 +72,17 @@ For anything that shows, build for Windows (`tools\build.ps1`) and **look at it*
 
 takes the pictures listed in `tools/shots.txt` (what the words mean: `Shots.cs`) and writes frame times in its log.
 A Windows PC is not a phone: frame times there only compare one change with another.
+
+### Changing an aircraft's shape
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\models\models.ps1 -Source C:\path\to\full-envelope
+```
+
+builds every model in about 20 seconds (it needs Android Studio, and only reads the original's clone). It prints how much of each aircraft shows
+the inside of its skin, and fails above 0.08 %; what is left below that is the thin rims seen edge on. That check finds holes, not things
+that stick out through the skin, so look too: in a list for `-shots`, `aim=x,y,z` turns the camera round a point of
+the aircraft, without instruments, and `zoom=.06` goes right up to it.
 
 ## Shipping
 

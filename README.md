@@ -11,11 +11,13 @@ the runway to beyond Mach 3, and from the ground to the edge of space. It is
 |---|---|
 | ![Low over the fields](docs/low.jpg) | ![The mountains](docs/mountains.jpg) |
 | ![Evening at height](docs/evening.jpg) | ![In the fighter's cockpit](docs/cockpit.jpg) |
+| ![The stealth fighter](docs/fighter.jpg) | ![The heavy bomber](docs/bomber.jpg) |
+| ![The swing-wing bomber on the runway](docs/runway.jpg) | |
 
 *Pictures taken by the app itself, on a Windows laptop, at the High setting.*
 
-**Status: first version** (2026-12-24). It flies on Windows and passes all its checks. The Android app is on the Releases page, but nobody has flown it on a phone yet: see
-[What is not verified](#what-is-not-verified).
+**Status: second version** (2026-12-24): new aircraft models, more natural ground, and the mountain run fixed (its marker stayed on the first ring).
+The first version flew smoothly on the owner's phone; this one has been checked on Windows only: see [What is not verified](#what-is-not-verified).
 
 ## What is new compared with the original
 
@@ -25,8 +27,8 @@ the runway to beyond Mach 3, and from the ground to the edge of space. It is
 | Clouds | Flat pictures that face you | Clouds with real depth, lit from the side the sun is on. You can fly round, into and out of them |
 | Trees | Painted on the ground | Real trees near by (within 1.8 km at High) that cast shadows, where the ground is painted as wood or hedge |
 | Shadows | The aircraft's own | Everything's: aircraft, trees, buildings, clouds |
-| Aircraft | Same models | Same models, with a surface that reflects the sky it is under, glass that reflects, and rivets close to |
-| Ground | Grid down to 8 m | Grid down to 4 m, wet tarmac in rain |
+| Aircraft | 10,000 to 32,000 triangles each | Built again at 50,000 to 105,000: rounder, with real wheel bays, doors, intakes, nozzles and crew, bevelled panel joints, and metal and glass that reflect the sky. A lighter copy of each is drawn far off, and on Low |
+| Ground | Grid down to 8 m | Grid down to 4 m; fields of uneven shape with crop rows, tramlines and margins; wet tarmac in rain |
 | Picture | | Bloom, film-like tones, and an exposure that adapts when you fly out of a cloud |
 | Where it runs | Android | Android, and Windows with a keyboard, mouse or gamepad |
 
@@ -123,7 +125,8 @@ challenge in full, and all of it holds here.
   sprung landing gear, wind and turbulence. No Unity in it, so it is tested by itself.
 - **Pictures** (`Scripts/Game`, `Shaders`): Unity's Universal Render Pipeline with shaders of its own for ground, sky, clouds, trees and aircraft. The
   only things loaded are the models and a block of noise; every colour and pattern is computed.
-- **Models** (`Resources/Models`): exported from the original's own code, part by part, so flaps, gear and wings move.
+- **Models** (`Resources/Models`): built by the code in `tools/models`, part by part, so flaps, gear and wings move. They started as the original's, whose
+  measurements they keep. While building them it looks at each from 60 sides, with the wheels up, down and the controls moved, and refuses one with a gap in its skin.
 - **Updates**: when it opens, the app reads this repository's public Releases list and says if there is a newer build. That is the
   only thing it uses the internet for, and Settings can turn it off.
 - **Cost**: $0. Unity Personal is free for a hobby project (its terms set an income limit).
@@ -137,17 +140,18 @@ challenge in full, and all of it holds here.
 - **The simulation by itself** (133 checks, about 2 seconds, also on GitHub at every push): recorded flights from the original must come out within
   5 cm after 36 seconds, ground heights, traffic and challenges must match the original's, and the aircraft must take off, reach their speeds,
   pull to their g limits and no further, fly hands off, and land the way they should.
-- **The same inside Unity**, plus: every aircraft has its model, and the update check decides correctly.
+- **The same inside Unity**, plus: every aircraft has its model and a lighter copy with the same parts, and the update check decides correctly.
 - **The real app, flown by a script** (`FullEnvelope.exe -try`, half a minute): takes off with the keyboard, rolls, uses the mouse on buttons,
-  throttle and menus, changes settings, flies all seven aircraft and starts and leaves a challenge.
+  throttle and menus, changes settings, flies all seven aircraft, starts and leaves the dogfight,
+  and goes through the mountain run's rings, checking that the marker moves on to the next one each time.
 
 Pictures are checked by eye: `FullEnvelope.exe -shots tools\shots.txt -out Shots` takes a set.
 
 ## What is not verified
 
-- **It hasn't been flown on a phone.** Tilt, touch with several fingers, the Back button and notches are written but untried there.
-- **Speed on a phone is unknown.** On a laptop with a GeForce GTX 1650 Ti a frame at High takes 5 to 9 ms at 1600 x 740. A phone is several
-  times slower. Android starts at Medium; Low is there if that isn't enough.
+- **This version hasn't been flown on a phone.** The first one was, by the owner: it worked and was smooth. The new models have several times the triangles;
+  on a laptop with a GeForce GTX 1650 Ti a frame takes 5 to 6 ms at High, about 4 at Medium and 3 to 4 at Low, which is no slower than before.
+- **Phones of other makes and sizes**, their notches among them, are untried.
 - **Gamepads** are written for but none was plugged in.
 - The aircraft are built from public figures for their class. They fly plausibly; they are not data from any manufacturer.
 

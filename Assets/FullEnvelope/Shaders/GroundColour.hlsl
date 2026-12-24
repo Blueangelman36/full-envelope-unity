@@ -18,14 +18,14 @@ struct Ground
 
 float3 FieldColour(float k)
 {
-    if (k < 0.22) return float3(0.33, 0.42, 0.22);
-    if (k < 0.40) return float3(0.29, 0.38, 0.20);
-    if (k < 0.55) return float3(0.38, 0.45, 0.25);
-    if (k < 0.70) return float3(0.53, 0.50, 0.34);
-    if (k < 0.80) return float3(0.47, 0.44, 0.32);
-    if (k < 0.90) return float3(0.40, 0.345, 0.265);
-    if (k < 0.96) return float3(0.43, 0.44, 0.29);
-    return float3(0.57, 0.54, 0.29);
+    if (k < 0.24) return float3(0.330, 0.400, 0.225); // pasture
+    if (k < 0.42) return float3(0.300, 0.370, 0.205); // roots and maize
+    if (k < 0.57) return float3(0.375, 0.425, 0.255); // hay meadow
+    if (k < 0.70) return float3(0.500, 0.475, 0.340); // ripe wheat
+    if (k < 0.81) return float3(0.455, 0.435, 0.325); // stubble
+    if (k < 0.88) return float3(0.395, 0.350, 0.285); // ploughed
+    if (k < 0.96) return float3(0.415, 0.425, 0.290); // set aside
+    return float3(0.530, 0.510, 0.320);
 }
 
 // Noise laid on a steep slope: along it one way and up it the other.
@@ -65,27 +65,49 @@ Ground GroundAt(float2 p, float2 world, float3 normal, float height, float mreg,
         float split = 0.3 + 0.4 * fhash(cell + 31.0);
         float a = alongX ? f.x : f.y;
         float b = alongX ? f.y : f.x;
-        float side = step(split, a);
+        // Boundaries run askew: the first across the cell, the second across what that left.
+        float cut = split + (fhash(cell + 23.0) - 0.5) * 0.36 * (b - 0.5);
+        float side = step(cut, a);
         float h = fhash(cell + 43.0 + side * 7.0);
         float split2 = 0.32 + 0.5 * h;
         bool again = h < 0.72;
+        split2 += (fhash(cell + 57.0 + side * 3.0) - 0.5) * 0.36 * (a - 0.5);
         float side2 = again ? step(split2, b) : 0.0;
         float kind = fhash(cell * 1.37 + side * 13.1 + side2 * 5.7 + 5.0);
         float3 field = FieldColour(kind) * (0.90 + 0.20 * tnoise(land / 120.0 + floor(kind * 40.0)).x);
-        // Wetter and drier ground inside each field.
-        field *= 1.0 + 0.16 * (tnoise(land / 47.0).y - 0.5) * (1.0 - smoothstep(15.0, 60.0, px));
-
-        if (px < 1.5 && kind > 0.40 && kind < 0.90)
+        // No two fields of a crop are the same green, and wetter and drier ground shows inside each.
+        field *= 1.0 + float3(0.16, 0.10, 0.14) * (frac(kind * float3(53.0, 89.0, 37.0)) - 0.5);
+        float damp = tnoise(land / 47.0).y - 0.5 + 0.7 * (tnoise(land / 150.0).z - 0.5);
+        field *= 1.0 + float3(0.26, 0.20, 0.24) * damp * (1.0 - smoothstep(15.0, 60.0, px));
+        bool level = frac(kind * 17.0) > 0.5;
+        if (px < 10.0)
         {
-            float across = frac(kind * 17.0) > 0.5 ? w.y : w.x;
+            // Drawn out the way the field is worked, and the wheel tracks every sprayer leaves.
+            float2 way = float2(land.x, -land.y) + bend;
+            if (level) way = way.yx;
+            field *= 1.0 + 0.20 * (tnoise(way / float2(7.0, 190.0)).w - 0.5) * (1.0 - smoothstep(3.0, 10.0, px));
+            if (px < 2.5 && kind > 0.24 && kind < 0.81)
+            {
+                float t = abs(frac((level ? w.y : w.x) / 24.0) * 24.0 - 12.0);
+                float tracks = 1.0 - smoothstep(0.22, 0.22 + px, abs(t - 1.0));
+                field *= 1.0 - 0.30 * tracks * min(1.0, 0.45 / px) * (1.0 - smoothstep(1.2, 2.5, px));
+            }
+        }
+
+        if (px < 1.5 && kind > 0.42 && kind < 0.88)
+        {
+            float across = level ? w.y : w.x;
             float rows = sin(across * 1.2566371);
             float k = 1.0 - smoothstep(0.5, 1.5, px);
             field *= 1.0 + rows * 0.09 * k;
             relief = cos(across * 1.2566371) * 0.10 * k;
         }
 
-        float e = min(min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)), abs(a - split)) * 400.0;
+        float e = min(min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)), abs(a - cut)) * 400.0;
         if (again) e = min(e, abs(b - split2) * 400.0);
+        // A rough margin nobody mows, then the hedge.
+        float margin = (1.0 - smoothstep(4.5 - px, 4.5 + px, e)) * (1.0 - smoothstep(3.0, 12.0, px));
+        field = lerp(field, float3(0.40, 0.41, 0.26), margin * 0.6);
         float hedge = (1.0 - smoothstep(2.0 - px, 2.0 + px, e)) * (1.0 - smoothstep(12.0, 50.0, px));
         field = lerp(field, float3(0.15, 0.21, 0.11), hedge * 0.75);
         if (px < 9.0 && e < 13.0)
@@ -117,7 +139,7 @@ Ground GroundAt(float2 p, float2 world, float3 normal, float height, float mreg,
     // The airfield itself is mown grass.
     if (dRun < 1000.0)
     {
-        float3 grass = float3(0.32, 0.41, 0.21) * (0.90 + 0.20 * tnoise(land / 60.0).x);
+        float3 grass = float3(0.335, 0.392, 0.225) * (0.86 + 0.28 * tnoise(land / 60.0).x);
         float strip = smoothstep(-0.25, 0.25, sin(world.x * 0.2243995));
         grass *= 1.0 + 0.075 * (strip - 0.5) * (1.0 - smoothstep(4.0, 12.0, px));
         float dry = smoothstep(0.55, 0.85, 0.6 * tnoise(land / 140.0).y + 0.4 * tnoise(land / 33.0).z);

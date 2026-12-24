@@ -21,7 +21,7 @@ namespace FullEnvelope.Game
 
         private VisualElement screen;
         private Brush brush;
-        private Sights sights;
+        public Sights sights { get; private set; }
         private bool crashShown, announced;
         private float finishedAt = -1f, rateFrom;
         private int rateFrames;
@@ -50,7 +50,7 @@ namespace FullEnvelope.Game
             screen.StretchToParentSize();
             screen.generateVisualContent += c =>
             {
-                if (sights == null) return;
+                if (sights == null || Shots.Bare) return;
                 brush.Begin(c);
                 // The menu needs the whole screen; the instruments behind it would only clutter it.
                 if (session.paused) menu.Draw(brush); else hud.Draw(brush, sights);

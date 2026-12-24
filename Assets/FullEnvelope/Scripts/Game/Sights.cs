@@ -126,7 +126,7 @@ namespace FullEnvelope.Game
                 marks.Add(picture.MarkOf(o.traffic ? MarkKind.Traffic : MarkKind.Opponent, o.position, t.position, o.spec.lengthM / 2));
             }
             if (challenge == null) return;
-            if (challenge.gates.Length > 0) marks.Add(picture.MarkOf(MarkKind.Ring, challenge.gates[0].position, t.position, MountainRun.RadiusM));
+            if (challenge.next < challenge.gates.Length) marks.Add(picture.MarkOf(MarkKind.Ring, challenge.gates[challenge.next].position, t.position, MountainRun.RadiusM));
             // Directions, not places: rounds go by where the nose points, wherever the camera is.
             if (challenge.kind == ChallengeKind.Dogfight) nose = picture.Way(t.attitude.Rotate(Vec3.X), 0.2);
             if (challenge.lead != null) lead = picture.Way(challenge.lead.Value, 0.2);
