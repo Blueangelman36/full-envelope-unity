@@ -13,7 +13,19 @@ function Invoke-Unity([string[]]$Arguments, [string]$Log) {
     $project = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
     New-Item -ItemType Directory -Force (Split-Path $Log) | Out-Null
     $all = @("-batchmode", "-projectPath", "`"$project`"", "-logFile", "`"$Log`"") + $Arguments
-    $p = Start-Process -FilePath (Join-Path (Get-UnityFolder) "Unity.exe") -ArgumentList $all -PassThru -Wait -WindowStyle Hidden
+    # Not -Wait: that also waits for every program Unity leaves behind, such as Gradle's, which stays for hours.
+    $p = Start-Process -FilePath (Join-Path (Get-UnityFolder) "Unity.exe") -ArgumentList $all -PassThru -WindowStyle Hidden
+    $null = $p.Handle   # without this, Windows PowerShell forgets the exit code
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $live = -not [Console]::IsOutputRedirected
+    Write-Host "Unity is working. Leave this window open. The details go to $Log"
+    $said = 0
+    while (-not $p.WaitForExit(1000)) {
+        $minutes = [int][Math]::Floor($clock.Elapsed.TotalMinutes)
+        if ($live) { Write-Host ("`r  still working: {0} min {1:00} s " -f $minutes, $clock.Elapsed.Seconds) -NoNewline }
+        elseif ($minutes -gt $said) { $said = $minutes; Write-Host "  still working: $minutes min" }
+    }
+    if ($live) { Write-Host "" }
     return $p.ExitCode
 }
 

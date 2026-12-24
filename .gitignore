@@ -1,6 +1,7 @@
 # Unity makes these again
 /Library/
 /Temp/
+/.utmp/
 /Obj/
 /Logs/
 /UserSettings/

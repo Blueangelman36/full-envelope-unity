@@ -14,7 +14,7 @@ the runway to beyond Mach 3, and from the ground to the edge of space. It is
 
 *Pictures taken by the app itself, on a Windows laptop, at the High setting.*
 
-**Status: first version** (2026-12-24). It flies on Windows and passes all its checks. The Android app builds, but nobody has flown it on a phone yet: see
+**Status: first version** (2026-12-24). It flies on Windows and passes all its checks. The Android app is on the Releases page, but nobody has flown it on a phone yet: see
 [What is not verified](#what-is-not-verified).
 
 ## What is new compared with the original
@@ -40,7 +40,7 @@ What the original still does better: it is tiny (0.3 MB), and it asks far less o
 2. Under the newest build, tap `full-envelope-unity.apk`, then open it from the downloads.
 3. The phone asks whether the browser may install apps: allow it, go back, and tap **Install**.
 
-If the Releases page is empty, no build has been published yet: build it yourself, as below. This is a different app
+This is a different app
 from the original Full Envelope; you can have both, and neither touches the other's settings.
 
 ## Build it yourself
@@ -77,7 +77,7 @@ You need a Windows PC, about 20 GB of space, and [Git](https://git-scm.com). All
    ```powershell
    powershell -ExecutionPolicy Bypass -File C:\Projects\plane-app-unity\tools\make-signing-key.ps1
    ```
-3. Build. It asks for that password, and the first time takes a good while:
+3. Build. It asks for that password, then takes about 10 minutes and shows how long it has been at it:
    ```powershell
    powershell -ExecutionPolicy Bypass -File C:\Projects\plane-app-unity\tools\build.ps1 -For Android
    ```
