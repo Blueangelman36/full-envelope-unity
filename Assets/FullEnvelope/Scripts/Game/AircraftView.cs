@@ -66,7 +66,8 @@ namespace FullEnvelope.Game
             if (late) { skin.renderQueue = 2600; skin.SetFloat("_Late", 1); }
             inside = new Material(kit.solid) { name = spec.id + " inside" };
             inside.SetFloat("_Lamps", 1.1f);
-            inside.SetFloat("_Indoors", 1);
+            // The fighter sits under a glass bubble, and its model already has the shade of its corners in it.
+            inside.SetFloat("_Indoors", spec.id == "asf" ? 3.2f : 1);
             parts = new Transform[file.parts.Length];
             renderers = new MeshRenderer[parts.Length];
             filters = new MeshFilter[parts.Length];

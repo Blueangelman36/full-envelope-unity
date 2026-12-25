@@ -16,8 +16,8 @@ the runway to beyond Mach 3, and from the ground to the edge of space. It is
 
 *Pictures taken by the app itself, on a Windows laptop, at the High setting.*
 
-**Status: second version** (2026-12-24): new aircraft models, more natural ground, and the mountain run fixed (its marker stayed on the first ring).
-The first version flew smoothly on the owner's phone; this one has been checked on Windows only: see [What is not verified](#what-is-not-verified).
+**Status: third version** (2026-12-24): sound, and a new cockpit for the stealth fighter. The second had new aircraft models, more natural ground, and the
+mountain run fixed. This one has been checked on Windows only, and its sound by measurement, not by ear: see [What is not verified](#what-is-not-verified).
 
 ## What is new compared with the original
 
@@ -30,6 +30,7 @@ The first version flew smoothly on the owner's phone; this one has been checked 
 | Aircraft | 10,000 to 32,000 triangles each | Built again at 50,000 to 105,000: rounder, with real wheel bays, doors, intakes, nozzles and crew, bevelled panel joints, and metal and glass that reflect the sky. A lighter copy of each is drawn far off, and on Low |
 | Ground | Grid down to 8 m | Grid down to 4 m; fields of uneven shape with crop rows, tramlines and margins; wet tarmac in rain |
 | Picture | | Bloom, film-like tones, and an exposure that adapts when you fly out of a cloud |
+| Sound | None | Engines, afterburner, wind, wheels, gun, rain and thunder, the cockpit's warnings, and a sonic boom when you are passed faster than sound |
 | Where it runs | Android | Android, and Windows with a keyboard, mouse or gamepad |
 
 What the original still does better: it is tiny (0.3 MB), and it asks far less of a phone.
@@ -109,6 +110,7 @@ However you hold it when a flight starts counts as the centre. Prefer thumbs? **
   runway, ease the nose up just before touchdown, throttle to idle, **BRAKE**.
 - **Find the airport**: everything in light blue is about the airport. The arrow at the top says which way to turn, the number how far it is.
 - The controls won't let you pull past the aircraft's g limit or its stall.
+- **Sound**: **MENU → Settings → Sound** goes from full to medium, quiet and off.
 
 **The aircraft** (MENU → Aircraft): a stealth fighter, a swing-wing bomber, a flying-wing bomber, a Mach 3 reconnaissance jet, a
 Mach 3 bomber with folding wingtips, a heavy bomber, and a rocket plane that drops from under the heavy bomber's wing.
@@ -125,6 +127,8 @@ challenge in full, and all of it holds here.
   sprung landing gear, wind and turbulence. No Unity in it, so it is tested by itself.
 - **Pictures** (`Scripts/Game`, `Shaders`): Unity's Universal Render Pipeline with shaders of its own for ground, sky, clouds, trees and aircraft. The
   only things loaded are the models and a block of noise; every colour and pattern is computed.
+- **Sound** (`Voices.cs`, `Sound.cs`): there are no recordings. All 32 sounds are computed in the first seconds after the app opens, then mixed by what the
+  aircraft does: throttle, airspeed, height, load, wheels. From outside, sound takes its time to reach you, and its pitch falls as the aircraft passes.
 - **Models** (`Resources/Models`): built by the code in `tools/models`, part by part, so flaps, gear and wings move. They started as the original's, whose
   measurements they keep. While building them it looks at each from 60 sides, with the wheels up, down and the controls moved, and refuses one with a gap in its skin.
 - **Updates**: when it opens, the app reads this repository's public Releases list and says if there is a newer build. That is the
@@ -140,17 +144,21 @@ challenge in full, and all of it holds here.
 - **The simulation by itself** (133 checks, about 2 seconds, also on GitHub at every push): recorded flights from the original must come out within
   5 cm after 36 seconds, ground heights, traffic and challenges must match the original's, and the aircraft must take off, reach their speeds,
   pull to their g limits and no further, fly hands off, and land the way they should.
-- **The same inside Unity**, plus: every aircraft has its model and a lighter copy with the same parts, and the update check decides correctly.
-- **The real app, flown by a script** (`FullEnvelope.exe -try`, half a minute): takes off with the keyboard, rolls, uses the mouse on buttons,
+- **The same inside Unity**, plus: every aircraft has its model and a lighter copy with the same parts, the update check decides correctly, and every sound
+  is clean: loud enough, never distorted, and without a click where a loop joins.
+- **The real app, flown by a script** (`FullEnvelope.exe -try`, about a minute): takes off with the keyboard, rolls, uses the mouse on buttons,
   throttle and menus, changes settings, flies all seven aircraft, starts and leaves the dogfight,
-  and goes through the mountain run's rings, checking that the marker moves on to the next one each time.
+  and goes through the mountain run's rings, checking that the marker moves on to the next one each time. It measures what would come out of the speaker (and
+  stays silent itself): louder with the throttle, silent when paused, the shaker at the stall, a boom after a supersonic pass, a thump at touchdown.
 
 Pictures are checked by eye: `FullEnvelope.exe -shots tools\shots.txt -out Shots` takes a set.
 
 ## What is not verified
 
-- **This version hasn't been flown on a phone.** The first one was, by the owner: it worked and was smooth. The new models have several times the triangles;
-  on a laptop with a GeForce GTX 1650 Ti a frame takes 5 to 6 ms at High, about 4 at Medium and 3 to 4 at Low, which is no slower than before.
+- **Nobody has listened to the sound yet.** It was made and checked by measuring it. How it sounds, on a phone's small speaker above all, is for ears to judge.
+- **This version hasn't been flown on a phone.** The first one was, by the owner: it worked and was smooth. The models since then have several times the triangles;
+  on a laptop with a GeForce GTX 1650 Ti a frame takes 5 to 6 ms at High, about 4 at Medium and 3 to 5 at Low. The stealth fighter's new cockpit is the slowest
+  view, 7 ms at High.
 - **Phones of other makes and sizes**, their notches among them, are untried.
 - **Gamepads** are written for but none was plugged in.
 - The aircraft are built from public figures for their class. They fly plausibly; they are not data from any manufacturer.
@@ -161,6 +169,7 @@ Pictures are checked by eye: `FullEnvelope.exe -shots tools\shots.txt -out Shots
 |---|---|
 | It stutters | **MENU → Settings → Graphics**: Medium, then Low. **Frame rate: shown** tells you what it does. |
 | The phone says the app wasn't installed | An older copy signed with another key is there. Uninstall that first (its settings go with it). It doesn't clash with the original Full Envelope: they are two apps. |
+| No sound | **MENU → Settings → Sound**, then the phone's *media* volume (not the ringer's). |
 | "No tilt sensor" | Switch to the touch stick in Settings. |
 | Unity says the project is already open | Close the editor before running anything in `tools`. |
 | `Unity's Android modules aren't installed yet` | [Build the Android app](#build-the-android-app), step 1. |

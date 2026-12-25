@@ -193,14 +193,22 @@ namespace FullEnvelope.Game
             camera.nearClipPlane = (float)shot.near;
             camera.farClipPlane = (float)(reach * 1.2);
             bool inside = rig.view == CameraView.Cockpit;
+            CloudsFeature.From = inside ? 3f : 0f;
             var urp = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
             // Shadows reach only as far as they can be told apart, from the aircraft's distance outward.
             double toCraft = (t.position - eye).Length();
             double agl = altitude - Terrain.Height(eye.y, eye.x);
-            urp.shadowDistance = (float)M.Clamp(Math.Max(toCraft * 1.5 + spec.lengthM, agl < 600 ? 700 : 150), 60, 1500);
+            urp.shadowDistance = (float)M.Clamp(Math.Max(toCraft * 1.5 + spec.lengthM, agl < 600 ? 700 : inside ? 25 : 150), inside ? 25 : 60, 1500);
 
             // Aircraft.
             bool launch = t.companion != null;
+            if (inside)
+            {
+                Instruments.Around.Clear();
+                foreach (var o in s.others) if (!o.falling) Instruments.Around.Add((o.position, Math.Atan2(o.velocity.y, o.velocity.x), !o.traffic));
+                var run = s.challenge;
+                Instruments.Next = run != null && run.next < run.gates.Length ? run.gates[run.next].position : (Vec3?)null;
+            }
             Craft("own", spec).Pose(t, t.position - eye, inside ? camera : null, launch, altitude);
             trails.Update(t, spec);
             if (s.mate != null && (s.mate.position - eye).Length() < PassingReach)

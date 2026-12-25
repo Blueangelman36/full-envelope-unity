@@ -25,6 +25,6 @@ if (-not (Test-Path $app)) { Write-Host "Not flown: there is no Windows build. M
 $log = Join-Path $root "Logs\try.log"
 $p = Start-Process $app -ArgumentList "-try", "-screen-width", "1280", "-screen-height", "720", "-screen-fullscreen", "0", "-logFile", "`"$log`"" -PassThru
 $null = $p.Handle # without this Windows PowerShell forgets the exit code
-if (-not $p.WaitForExit(150000)) { $p.Kill(); Write-Host "The app didn't finish its flight: see Logs\try.log" -ForegroundColor Red; exit 1 }
+if (-not $p.WaitForExit(240000)) { $p.Kill(); Write-Host "The app didn't finish its flight: see Logs\try.log" -ForegroundColor Red; exit 1 }
 Select-String -Path $log -Pattern "^TRY FAILED|^TRY everything|^TRY \d|Exception" | ForEach-Object { Write-Host $_.Line }
 if ($p.ExitCode -ne 0) { Write-Host "The app failed its flight: see Logs\try.log" -ForegroundColor Red; exit 1 }

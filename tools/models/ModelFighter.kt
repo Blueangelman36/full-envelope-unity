@@ -202,7 +202,7 @@ internal object ModelFighter {
         parts += Part(PartKind.BODY, body.build())
         parts += Part(PartKind.CANOPY, canopy())
         parts += Part(PartKind.PILOT, mesh { frame(); cockpit(spec.cockpit) })
-        parts += Cockpits.build(spec, spec.cockpit)
+        parts += CockpitFighter.build(spec, spec.cockpit)
         gear(spec, parts)
 
         parts += Part(PartKind.STROBES, mesh {

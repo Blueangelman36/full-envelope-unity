@@ -14,6 +14,7 @@ namespace FullEnvelope.Game
         public Controls controls { get; private set; }
         public Hud hud { get; private set; }
         public Menu menu { get; private set; }
+        public Sound sound { get; private set; }
         public UpdateStatus update = UpdateStatus.Of(UpdateState.Off);
 
         /// <summary>Set by the picture-taker, which steps the flight itself.</summary>
@@ -40,8 +41,9 @@ namespace FullEnvelope.Game
             controls = new Controls(this);
             hud = new Hud(this);
             menu = new Menu(this);
-            session.Restarted += () => { rig.Restart(session.sim); stage.Restart(); crashShown = false; finishedAt = -1f; };
-            session.ChangedSeats += () => stage.ChangeSeats();
+            sound = new Sound(this, stage.camera.gameObject, transform);
+            session.Restarted += () => { rig.Restart(session.sim); stage.Restart(); crashShown = false; finishedAt = -1f; sound.Restart(); };
+            session.ChangedSeats += () => { stage.ChangeSeats(); sound.Dropped(); };
 
             brush = new Brush(kit.font);
             var document = gameObject.AddComponent<UIDocument>();
@@ -72,8 +74,10 @@ namespace FullEnvelope.Game
         {
             if (Posed) return;
             controls.Read(Time.unscaledDeltaTime);
-            Frame(Mathf.Clamp(Time.unscaledDeltaTime, 0f, 0.1f));
+            float dt = Mathf.Clamp(Time.unscaledDeltaTime, 0f, 0.1f);
+            Frame(dt);
             AfterFlight();
+            sound.Update(dt);
             rateFrames++;
             float now = Time.unscaledTime;
             if (now - rateFrom > 0.5f) { hud.frameRate = rateFrames / (now - rateFrom); rateFrames = 0; rateFrom = now; }
@@ -121,8 +125,8 @@ namespace FullEnvelope.Game
 
         private void OnApplicationPause(bool away)
         {
-            // A phone call shouldn't fly the aircraft into the ground.
-            if (away && session != null && !Posed) { if (!session.paused) menu.Open(); PlayerPrefs.Save(); }
+            // A phone call shouldn't fly the aircraft into the ground. The scripted flight goes on without the window in front.
+            if (away && session != null && !Posed && GetComponent<Tryout>() == null) { if (!session.paused) menu.Open(); PlayerPrefs.Save(); }
         }
     }
 }

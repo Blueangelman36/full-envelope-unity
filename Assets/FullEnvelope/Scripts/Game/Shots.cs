@@ -15,6 +15,8 @@ namespace FullEnvelope.Game
     {
         /// <summary>Close-ups are taken without the instruments.</summary>
         public static bool Bare { get; private set; }
+        /// <summary>While frames are timed, everything goes at the pace it has in flight.</summary>
+        public static bool Timing { get; private set; }
         private App app;
         private string list, folder;
 
@@ -55,7 +57,10 @@ namespace FullEnvelope.Game
                 for (int i = 0; i < 6; i++) { app.Frame(i < 4 ? 0 : 1.0 / 60); yield return new WaitForEndOfFrame(); }
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 app.stage.still = false;
-                if (frame > 0) { for (int i = 0; i < 60; i++) { app.Frame(1.0 / 60); yield return null; } Debug.Log($"SHOT {words[0]}: {clock.Elapsed.TotalMilliseconds / 60:0.0} ms a frame"); }
+                Timing = true;
+                Instruments.Spent = 0; Instruments.Draws = 0;
+                if (frame > 0) { for (int i = 0; i < 60; i++) { app.Frame(1.0 / 60); yield return null; } Debug.Log($"SHOT {words[0]}: {clock.Elapsed.TotalMilliseconds / 60:0.0} ms a frame, instruments {Instruments.Spent / Math.Max(1, Instruments.Draws):0.00} ms each of {Instruments.Draws} times"); }
+                Timing = false;
                 app.stage.still = true;
                 app.Frame(1.0 / 60);
                 yield return new WaitForEndOfFrame();

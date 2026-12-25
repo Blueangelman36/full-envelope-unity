@@ -64,6 +64,7 @@ namespace FullEnvelope.Game
             foreach (var e in entries)
             {
                 if (!e.rect.Contains(at)) continue;
+                app.sound.Tap();
                 if (e.slide == null) e.tap?.Invoke(); else { held = e; Drag(at); }
                 return;
             }
@@ -162,6 +163,7 @@ namespace FullEnvelope.Game
                     e.Add(Set(s.invertPitch ? "Pitch: inverted" : "Pitch: normal", () => s.invertPitch = !s.invertPitch));
                     e.Add(Set("Tilt sensitivity: " + Settings.Label(s.tilt), () => s.tilt = Settings.Next(s.tilt)));
                     e.Add(Set("Graphics: " + Settings.Label(s.graphics), () => s.graphics = Settings.Next(s.graphics)));
+                    e.Add(Set("Sound: " + Settings.Label(s.sound), () => s.sound = Settings.Next(s.sound)));
                     e.Add(Set("Units: " + Settings.Label(s.units), () => s.units = Settings.Next(s.units)));
                     e.Add(Set(OnOff("Airport marker", s.showAirport), () => s.showAirport = !s.showAirport));
                     e.Add(Set(OnOff("Flight symbols outside", s.outsideSymbols), () => s.outsideSymbols = !s.outsideSymbols));

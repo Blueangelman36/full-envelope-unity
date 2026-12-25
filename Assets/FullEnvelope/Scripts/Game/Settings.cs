@@ -8,6 +8,7 @@ namespace FullEnvelope.Game
     /// <summary>How much the phone draws.</summary>
     public enum GraphicsLevel { High, Medium, Low }
     public enum Units { Imperial, Metric }
+    public enum SoundLevel { Full, Medium, Quiet, Off }
     /// <summary>How far the phone must be tilted for full stick: smaller angles are more sensitive.</summary>
     public enum TiltSensitivity { Low, Normal, High }
 
@@ -24,6 +25,7 @@ namespace FullEnvelope.Game
         public double hour = SkyLight.Midday;
         public Weather weather = WeatherKinds.Fair;
         public Units units = Units.Imperial;
+        public SoundLevel sound = SoundLevel.Full;
         public TrafficMode traffic = TrafficMode.Off;
         /// <summary>The aircraft flown last; an unknown id means the fighter.</summary>
         public string aircraft = "asf";
@@ -31,6 +33,7 @@ namespace FullEnvelope.Game
         public bool Metric => units == Units.Metric;
 
         public static string Label(GraphicsLevel g) => g == GraphicsLevel.High ? "High" : g == GraphicsLevel.Medium ? "Medium" : "Low (faster)";
+        public static string Label(SoundLevel s) => s.ToString().ToLowerInvariant();
         public static string Label(Units u) => u == Units.Imperial ? "knots, feet" : "km/h, metres";
         public static string Label(TiltSensitivity t) => t.ToString().ToLowerInvariant();
         public static string Label(TrafficMode t) => t == TrafficMode.Off ? "off" : t == TrafficMode.Airport ? "near the airport" : "all around you";
@@ -52,7 +55,7 @@ namespace FullEnvelope.Game
             Put("touchStick", touchStick); Put("invertPitch", invertPitch); Put("showFrameRate", showFrameRate);
             Put("outsideSymbols", outsideSymbols); Put("showAirport", showAirport); Put("checkForUpdates", checkForUpdates);
             PlayerPrefs.SetString("tilt", tilt.ToString()); PlayerPrefs.SetString("graphics", graphics.ToString());
-            PlayerPrefs.SetString("units", units.ToString()); PlayerPrefs.SetString("traffic", traffic.ToString()); PlayerPrefs.SetString("aircraft", aircraft);
+            PlayerPrefs.SetString("units", units.ToString()); PlayerPrefs.SetString("sound", sound.ToString()); PlayerPrefs.SetString("traffic", traffic.ToString()); PlayerPrefs.SetString("aircraft", aircraft);
             PlayerPrefs.SetFloat("hour", (float)hour);
             PlayerPrefs.SetFloat("weather.cover", (float)weather.cover); PlayerPrefs.SetFloat("weather.baseM", (float)weather.baseM);
             PlayerPrefs.SetFloat("weather.rain", (float)weather.rain); Put("weather.thunder", weather.thunder);
@@ -70,7 +73,7 @@ namespace FullEnvelope.Game
             {
                 touchStick = Get("touchStick", d.touchStick), invertPitch = Get("invertPitch", d.invertPitch), showFrameRate = Get("showFrameRate", d.showFrameRate),
                 outsideSymbols = Get("outsideSymbols", d.outsideSymbols), showAirport = Get("showAirport", d.showAirport), checkForUpdates = Get("checkForUpdates", d.checkForUpdates),
-                tilt = Get("tilt", d.tilt), graphics = Get("graphics", d.graphics), units = Get("units", d.units), traffic = Get("traffic", d.traffic),
+                tilt = Get("tilt", d.tilt), graphics = Get("graphics", d.graphics), units = Get("units", d.units), sound = Get("sound", d.sound), traffic = Get("traffic", d.traffic),
                 aircraft = PlayerPrefs.GetString("aircraft", d.aircraft), hour = Get("hour", d.hour, SkyLight.First, SkyLight.Last),
                 weather = new Weather(Get("weather.cover", w.cover, 0, 1), Get("weather.baseM", w.baseM, MinBaseM, MaxBaseM), Get("weather.rain", w.rain, 0, 1), Get("weather.thunder", w.thunder),
                     Get("weather.windKt", w.windKt, 0, MaxWindKt), Get("weather.windFromDeg", w.windFromDeg, 0, 360), Get("weather.turbulence", w.turbulence, 0, 1)),

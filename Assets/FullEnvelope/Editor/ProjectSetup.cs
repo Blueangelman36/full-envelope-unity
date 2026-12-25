@@ -23,7 +23,7 @@ namespace FullEnvelope.EditorTools
         /// <summary>Never change it: a phone would take the next version for another app.</summary>
         private const string AppId = "io.github.blueangelman36.fullenvelope.unity";
         /// <summary>Raise by one for every release: the version's last figure, Android's version code and the release's tag.</summary>
-        public const int Number = 2;
+        public const int Number = 3;
 
         [MenuItem("Full Envelope/Set up the project")]
         public static void Run()

@@ -11,6 +11,8 @@ namespace FullEnvelope.Game
         /// <summary>Set by Quality: how much smaller than the screen, how many steps along a line of sight and towards the sun, how far.</summary>
         public static int Shrink = 2, Steps = 64, LightSteps = 5;
         public static float Reach = 90000f;
+        /// <summary>How far from the eye they begin, metres: in a cockpit, outside its windows.</summary>
+        public static float From;
         public static bool On = true;
 
         [SerializeField] private Shader shader;
@@ -52,7 +54,7 @@ namespace FullEnvelope.Game
                 if (!resources.cameraDepthTexture.IsValid()) return;
                 int w = Mathf.Max(1, camera.cameraTargetDescriptor.width / Shrink), h = Mathf.Max(1, camera.cameraTargetDescriptor.height / Shrink);
                 material.SetVector(SizeId, new Vector4(w, h, 1f / w, 1f / h));
-                material.SetVector(StepsId, new Vector4(Steps, LightSteps, Reach, 0));
+                material.SetVector(StepsId, new Vector4(Steps, LightSteps, Reach, From));
                 var small = graph.CreateTexture(new TextureDesc(w, h)
                 {
                     name = "FE clouds", format = UnityEngine.Experimental.Rendering.GraphicsFormat.R16G16B16A16_SFloat,

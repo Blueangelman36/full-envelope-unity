@@ -146,7 +146,10 @@ namespace FullEnvelope.Game
             {
                 var c = new[] { P(s.glass[0]), P(s.glass[1]), P(s.glass[2]), P(s.glass[3]) };
                 // The glass takes a little of the light away, which is what lets the symbols show over cloud.
-                b.Fill(Rgb(6, 30, 22, 62), c);
+                // Its corners are cut as the model's are round.
+                const float cut = 0.055f, tall = 0.070f;
+                b.Fill(Rgb(6, 30, 22, 62), Vector2.Lerp(c[0], c[1], cut), Vector2.Lerp(c[0], c[1], 1 - cut), Vector2.Lerp(c[1], c[2], tall), Vector2.Lerp(c[1], c[2], 1 - tall),
+                    Vector2.Lerp(c[2], c[3], cut), Vector2.Lerp(c[2], c[3], 1 - cut), Vector2.Lerp(c[3], c[0], tall), Vector2.Lerp(c[3], c[0], 1 - tall));
                 b.clip = c;
             }
             b.ink = Green;
@@ -421,21 +424,7 @@ namespace FullEnvelope.Game
         private void Warnings(Telemetry t, ChallengeState challenge)
         {
             var w = new List<(string s, Color32 c, bool flash)>();
-            var spec = session.sim.spec;
-            if (challenge != null && challenge.underFire) w.Add(("TAKING HITS", Red, true));
-            else if (challenge != null && challenge.onYourTail) w.Add(("ON YOUR TAIL", Amber, false));
-            if (t.stallWarning) w.Add(("STALL", Red, true));
-            double sink = -t.verticalSpeedFpm / 196.85;
-            if (!t.onGround && sink > 5 && t.heightAboveGroundM / sink < 8) w.Add(("PULL UP", Red, true));
-            if (t.loadFactor > spec.maxLoadFactor) w.Add(("OVER-G", Red, false));
-            if (t.mach > spec.maxMach || t.equivalentKt > spec.maxEquivalentKt) w.Add(("OVERSPEED", Red, true));
-            if (spec.engineKind == EngineKind.Rocket) { if (t.fuelKg <= 0 && t.timeS < 30 && !t.onGround) w.Add(("GLIDING", Amber, false)); }
-            else if (t.flameout) w.Add(("FLAMEOUT", Red, false));
-            else if (t.fuelKg < t.fuelCapacityKg * 0.15) w.Add(("FUEL LOW", Amber, false));
-            if (t.reactionControl) w.Add(("RCS", Amber, false));
-            if (t.gearPosition < 1 && t.heightAboveGroundM < 300 && t.calibratedKt < 200 && !t.onGround) w.Add(("GEAR UP", Amber, false));
-            if (t.brakes) w.Add(("BRAKES", Amber, false));
-            if (t.speedBrake) w.Add(("SPEED BRAKE", Amber, false));
+            WarningsNow(t, session.sim.spec, challenge, w);
             if (w.Count == 0) return;
             // A flashing warning keeps its place while it is off, so the others don't jump about.
             bool lit = (int)(t.timeS * 3) % 2 == 0;
@@ -452,6 +441,25 @@ namespace FullEnvelope.Game
                 }
                 x += wide + pad;
             }
+        }
+
+        /// <summary>What there is to warn about; Sound listens to it too.</summary>
+        public static void WarningsNow(Telemetry t, AircraftSpec spec, ChallengeState challenge, List<(string s, Color32 c, bool flash)> w)
+        {
+            if (challenge != null && challenge.underFire) w.Add(("TAKING HITS", Red, true));
+            else if (challenge != null && challenge.onYourTail) w.Add(("ON YOUR TAIL", Amber, false));
+            if (t.stallWarning) w.Add(("STALL", Red, true));
+            double sink = -t.verticalSpeedFpm / 196.85;
+            if (!t.onGround && sink > 5 && t.heightAboveGroundM / sink < 8) w.Add(("PULL UP", Red, true));
+            if (t.loadFactor > spec.maxLoadFactor) w.Add(("OVER-G", Red, false));
+            if (t.mach > spec.maxMach || t.equivalentKt > spec.maxEquivalentKt) w.Add(("OVERSPEED", Red, true));
+            if (spec.engineKind == EngineKind.Rocket) { if (t.fuelKg <= 0 && t.timeS < 30 && !t.onGround) w.Add(("GLIDING", Amber, false)); }
+            else if (t.flameout) w.Add(("FLAMEOUT", Red, false));
+            else if (t.fuelKg < t.fuelCapacityKg * 0.15) w.Add(("FUEL LOW", Amber, false));
+            if (t.reactionControl) w.Add(("RCS", Amber, false));
+            if (t.gearPosition < 1 && t.heightAboveGroundM < 300 && t.calibratedKt < 200 && !t.onGround) w.Add(("GEAR UP", Amber, false));
+            if (t.brakes) w.Add(("BRAKES", Amber, false));
+            if (t.speedBrake) w.Add(("SPEED BRAKE", Amber, false));
         }
 
         /// <summary>One line along the bottom, on a dark plate: some cockpit panels are nearly white.</summary>

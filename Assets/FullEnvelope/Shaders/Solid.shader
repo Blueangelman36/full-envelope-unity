@@ -11,7 +11,7 @@ Shader "FullEnvelope/Solid"
         _Curved ("Follows the curve of the Earth", Float) = 0
         _Lamps ("Lamp brightness", Float) = 6
         _Late ("Drawn after the clouds, so hidden by them here", Float) = 0
-        _Indoors ("Inside a cockpit", Float) = 0
+        _Indoors ("Inside a cockpit: how much daylight gets in", Float) = 0
         [HideInInspector] _Src ("Src", Float) = 1
         [HideInInspector] _Dst ("Dst", Float) = 0
         [HideInInspector] _ZW ("ZWrite", Float) = 1
@@ -173,7 +173,7 @@ Shader "FullEnvelope/Solid"
                 float3 around = Ambient(n);
                 float3 mirror = Mirrored(r, rough);
                 // In a cockpit the walls are what is mirrored, and half the sky is behind them.
-                if (_Indoors > 0.5) { around = dot(around, 0.333) * float3(0.62, 0.62, 0.64); mirror = around * 0.4; }
+                if (_Indoors > 0.5) { around = dot(around, 0.333) * float3(0.62, 0.62, 0.64) * _Indoors; mirror = around * 0.4; }
                 float3 spec = min(SpecularGgx(n, v, sun.direction, rough), 60.0) * f0;
                 float3 col;
                 float alpha = 1.0;

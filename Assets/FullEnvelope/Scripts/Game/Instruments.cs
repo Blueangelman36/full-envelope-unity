@@ -105,6 +105,25 @@ namespace FullEnvelope.Game
             Tri(u0 + a * w, v0 + b * w, u1 - a * w1, v1 - b * w1, u1 + a * w1, v1 + b * w1, col);
         }
 
+        /// <summary>A round piece from a to b in the aircraft's own frame, ra thick at one end and rb at the other, closed at b.</summary>
+        public void Tube(Vec3 a, Vec3 b, double ra, double rb, Color32 col, int sides = 10)
+        {
+            var along = (b - a).Normalized();
+            var p = along.Cross(Math.Abs(along.y) < 0.9 ? Vec3.Y : Vec3.X).Normalized();
+            var q = along.Cross(p);
+            for (int i = 0; i < sides; i++)
+            {
+                double u = 2 * Math.PI * i / sides, v = 2 * Math.PI * (i + 1) / sides;
+                Vec3 m = p * Math.Cos(u) + q * Math.Sin(u), n = p * Math.Cos(v) + q * Math.Sin(v);
+                Vec3 a0 = a + m * ra, a1 = a + n * ra, b0 = b + m * rb, b1 = b + n * rb;
+                Set(a0, m, col); Set(b1, n, col); Set(b0, m, col);
+                Set(a0, m, col); Set(a1, n, col); Set(b1, n, col);
+                Set(b, along, col); Set(b0, along, col); Set(b1, along, col);
+            }
+        }
+
+        private void Set(Vec3 at, Vec3 way, Color32 col) => Put(at.x, at.y, at.z, way, col);
+
         /// <summary>From r0 to r1 out from the middle, between two angles clockwise from the top.</summary>
         public void Ring(double r0, double r1, Color32 col, double from = 0, double to = 2 * Math.PI, int segments = 28)
         {
@@ -271,11 +290,15 @@ namespace FullEnvelope.Game
     /// <summary>
     /// What moves in a cockpit: hands, screens' contents, stick and throttle, drawn afresh thirty times a
     /// second into one mesh. The panel and the dials' faces are in the exported model, made from the
-    /// same plans, so an instrument moved here must be moved in the original and exported again.
+    /// same plans, so an instrument moved here must be moved there and exported again: the fighter's in
+    /// tools/models/CockpitFighter.kt, the others' in the original.
     /// </summary>
     internal sealed class Instruments
     {
         private const double Hz = 30;
+        /// <summary>For Shots: how long drawing has taken, in milliseconds, and how often it was done.</summary>
+        public static double Spent;
+        public static int Draws;
         private static readonly Vec3 PanelAt = new Vec3(0.83, 0, 0.212), PanelDown = new Vec3(-0.25, 0, 1).Normalized();
 
         // The fourth figure is the model files' gloss: 0 glows, whatever the light.
@@ -295,12 +318,14 @@ namespace FullEnvelope.Game
         private readonly Scale[] scales = new Scale[Enum.GetValues(typeof(Dial)).Length];
         private readonly Mesh mesh;
         private double drawnAt = double.NaN;
+        private readonly bool fighter;
         public readonly GameObject body;
 
         public Instruments(AircraftSpec spec, Transform parent, Material material)
         {
             this.spec = spec;
             plan = Plan(spec);
+            fighter = spec.id == "asf";
             foreach (var g in plan.gauges) scales[(int)g.dial] = ScaleOf(spec, g.dial);
             foreach (var d in TapeDials) scales[(int)d] = ScaleOf(spec, d);
             mesh = new Mesh { name = spec.id + " instruments" };
@@ -318,6 +343,10 @@ namespace FullEnvelope.Game
 
         public void Destroy() => UnityEngine.Object.Destroy(mesh);
 
+        /// <summary>What else the map shows: other aircraft, and the next ring. Set by Stage.</summary>
+        public static readonly List<(Vec3 at, double heading, bool foe)> Around = new List<(Vec3, double, bool)>();
+        public static Vec3? Next;
+
         /// <summary>
         /// Draws every hand and screen as t has them, and the stick and throttle. seen: whether a place, given
         /// from the pilot's eye, is in the picture; the other pilot's instruments mostly aren't.
@@ -325,7 +354,8 @@ namespace FullEnvelope.Game
         public void Draw(Telemetry t, Func<Vec3, bool> seen)
         {
             double now = Time.unscaledTimeAsDouble;
-            if (now - drawnAt < 1 / Hz && !App.Posed) return;
+            if (now - drawnAt < 1 / Hz && (!App.Posed || Shots.Timing)) return;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
             drawnAt = now;
             var e = spec.cockpit;
             pen.Clear();
@@ -333,6 +363,8 @@ namespace FullEnvelope.Game
             foreach (var g in plan.gauges) if (seen(PanelAt + new Vec3(0, 0, plan.low) + Vec3.Y * g.u + PanelDown * g.v)) Show(t, g);
             Levers(t, e);
             pen.Fill(mesh);
+            Spent += clock.Elapsed.TotalMilliseconds;
+            Draws++;
         }
 
         private static int Whole(double v) => (int)Math.Floor(v + 0.5);
@@ -353,17 +385,16 @@ namespace FullEnvelope.Game
             var g = new List<Gauge>();
             switch (spec.id)
             {
-                // All glass: the main screen in the middle, two beside it, one between the knees, and a keypad between two small ones under the head-up display.
+                // All glass: the map in the middle, flight and engines beside it, systems between the knees. Laid out by tools/models/CockpitFighter.kt.
                 case "asf":
-                    g.Add(new Gauge(Dial.Keys, 0.0, 0.049, 0.050, 0.030));
-                    g.Add(new Gauge(Dial.Figures, -0.103, 0.050, 0.040, 0.030));
-                    g.Add(new Gauge(Dial.Attitude, 0.100, 0.052, 0.033));
-                    g.Add(new Gauge(Dial.MapScreen, 0.0, 0.197, 0.096));
-                    g.Add(new Gauge(Dial.SystemsScreen, -0.212, 0.190, 0.080));
-                    g.Add(new Gauge(Dial.EngineScreen, 0.212, 0.190, 0.080));
-                    g.Add(new Gauge(Dial.Captions, 0.0, 0.352, 0.070, 0.024));
-                    g.Add(new Gauge(Dial.Gear, -0.352, 0.120, 0.030));
-                    g.Add(new Gauge(Dial.Switches, 0.352, 0.130, 0.036, 0.055));
+                    g.Add(new Gauge(Dial.Figures, -0.112, 0.050, 0.045, 0.030));
+                    g.Add(new Gauge(Dial.Attitude, 0.105, 0.050, 0.031));
+                    g.Add(new Gauge(Dial.MapScreen, 0.0, 0.193, 0.090));
+                    g.Add(new Gauge(Dial.FlightScreen, -0.215, 0.187, 0.080));
+                    g.Add(new Gauge(Dial.EngineScreen, 0.215, 0.187, 0.080));
+                    g.Add(new Gauge(Dial.SystemsScreen, 0.0, 0.393, 0.068));
+                    g.Add(new Gauge(Dial.Captions, 0.245, 0.060, 0.088, 0.022));
+                    g.Add(new Gauge(Dial.Gear, -0.205, 0.060, 0.024));
                     return new CockpitPlan(Shell.Bubble, 0.43, g, Grip.SideStick, black, false, 0.03);
                 // Pale blue-grey, two tall screens to a seat with standby dials between them, engine tapes in the middle.
                 case "swb":
@@ -670,7 +701,7 @@ namespace FullEnvelope.Game
                 case Dial.FlightScreen: FlightScreen(t, g); break;
                 case Dial.MapScreen: MapScreen(t, g); break;
                 case Dial.EngineScreen: EngineScreen(t, g); break;
-                case Dial.SystemsScreen: SystemsScreen(t, g); break;
+                case Dial.SystemsScreen: if (fighter) Shape(t, g); else SystemsScreen(t, g); break;
                 default:
                 {
                     var s = scales[(int)g.dial];
@@ -860,6 +891,7 @@ namespace FullEnvelope.Game
             pen.At(g.u + out_ * Math.Sin(turn), v0 - out_ * Math.Cos(turn), -M.Rad(t.headingDeg));
             pen.lift = 0.009;
             pen.Box(-r * 0.03, -r * 0.09, r * 0.03, r * 0.09, green);
+            if (fighter) Contacts(t, g.u, v0, rose * 0.80 / (range * 1852.0), rose * 0.80);
             pen.At(g.u, g.v);
             double h = r * 0.125;
             pen.Box(-r * 0.20, -r * 0.98, r * 0.20, -r * 0.80, screen);
@@ -876,6 +908,31 @@ namespace FullEnvelope.Game
             if (wind <= 0.5) return;
             pen.Text("WIND", r * 0.94, r * 0.72, h * 0.8, faint, 1);
             pen.Text(F("{0:000}/{1:00}", M.FloorMod(Whole(M.Deg(Math.Atan2(-t.wind.y, -t.wind.x))), 360), Whole(wind)), r * 0.94, r * 0.89, h, white, 1);
+        }
+
+        /// <summary>The others around, as arrowheads that point where they go: green traffic, red opponents. A diamond is the next ring.</summary>
+        private void Contacts(Telemetry t, double u, double v, double scale, double reach)
+        {
+            double own = M.Rad(t.headingDeg);
+            (double u, double v)? Spot(Vec3 at, bool hold)
+            {
+                double n = at.x - t.position.x, e = at.y - t.position.y, away = M.Hypot(n, e) * scale;
+                if (away > reach) { if (!hold) return null; away = reach; }
+                double a = Math.Atan2(e, n) - own;
+                return (u + away * Math.Sin(a), v - away * Math.Cos(a));
+            }
+            pen.lift = 0.0092;
+            foreach (var (at, heading, foe) in Around)
+            {
+                var p = Spot(at, foe);
+                if (p == null) continue;
+                pen.At(p.Value.u, p.Value.v, heading - own);
+                pen.Tri(0, -reach * 0.095, -reach * 0.06, reach * 0.055, reach * 0.06, reach * 0.055, foe ? red : green);
+            }
+            if (Next == null) return;
+            var q = Spot(Next.Value, true).Value;
+            pen.At(q.u, q.v, Math.PI / 4);
+            pen.Frame(-reach * 0.06, -reach * 0.06, reach * 0.06, reach * 0.06, reach * 0.022, amber);
         }
 
         private void EngineScreen(Telemetry t, Gauge g)
@@ -913,6 +970,60 @@ namespace FullEnvelope.Game
             Row(r, 0.88, "RADAR", RadarHeight(t), white);
         }
 
+        /// <summary>Half of the fighter from above, nose up, as shares of the screen: forward and right.</summary>
+        private static readonly double[][] Halves =
+        {
+            new[] { 0.90, 0.0, 0.62, 0.075, 0.46, 0.13, 0.40, 0.13, 0.36, 0.20, 0.16, 0.20, -0.44, 0.20, -0.44, 0.0 },
+            new[] { 0.16, 0.20, -0.20, 0.66, -0.30, 0.66, -0.30, 0.20 },
+        };
+
+        /// <summary>
+        /// The fighter's own shape seen from above, with every surface that moves in amber when it is
+        /// away from its place, the wheels as lamps, and what is set under it.
+        /// </summary>
+        private void Shape(Telemetry t, Gauge g)
+        {
+            double r = g.r, k = r * 0.86, up = r * 0.10;
+            var body = Lit(0.13, 0.17, 0.19);
+            void Piece(double[] q, Color32 c)
+            {
+                for (int s = -1; s <= 1; s += 2)
+                    for (int i = 2; i + 3 < q.Length; i += 2)
+                        pen.Tri(s * q[1] * k, -q[0] * k - up, s * q[i + 1] * k, -q[i] * k - up, s * q[i + 3] * k, -q[i + 2] * k - up, c);
+            }
+            foreach (var h in Halves) Piece(h, body);
+            pen.lift += 0.0006;
+            for (int s = -1; s <= 1; s += 2)
+                foreach (var h in Halves)
+                    for (int i = 0; i + 3 < h.Length; i += 2)
+                        if (h[i + 1] > 0.001 || h[i + 3] > 0.001) pen.Line(s * h[i + 1] * k, -h[i] * k - up, s * h[i + 3] * k, -h[i + 2] * k - up, r * 0.014, faint);
+            Color32 Moved(double a) => Math.Abs(a) > 0.03 ? amber : green;
+            double pitch = t.elevatorRad / spec.elevatorMax, roll = t.aileronRad / spec.aileronMax, yaw = t.rudderRad / spec.rudderMax;
+            for (int s = -1; s <= 1; s += 2)
+            {
+                // Tailplanes, flaps, ailerons, fins: a bar each.
+                pen.Tri(s * 0.20 * k, 0.42 * k - up, s * 0.46 * k, 0.62 * k - up, s * 0.20 * k, 0.66 * k - up, Moved(pitch));
+                pen.Box(s < 0 ? -0.42 * k : 0.22 * k, 0.32 * k - up, s < 0 ? -0.22 * k : 0.42 * k, 0.38 * k - up, t.flapPosition > 0.02 ? amber : green);
+                pen.Box(s < 0 ? -0.64 * k : 0.45 * k, 0.32 * k - up, s < 0 ? -0.45 * k : 0.64 * k, 0.38 * k - up, Moved(roll));
+                pen.Line(s * 0.13 * k, 0.24 * k - up, s * 0.16 * k, 0.42 * k - up, r * 0.045, Moved(yaw));
+            }
+            if (t.speedBrakePosition > 0.02) pen.Box(-0.07 * k, -0.02 * k - up, 0.07 * k, 0.14 * k - up, amber);
+            var lamp = t.gearPosition >= 1 ? green : t.gearPosition <= 0 ? shut : red;
+            double[] wheels = { 0, -0.44, -0.13, 0.12, 0.13, 0.12 };
+            for (int i = 0; i < 6; i += 2) pen.Box((wheels[i] - 0.035) * k, (wheels[i + 1] - 0.055) * k - up, (wheels[i] + 0.035) * k, (wheels[i + 1] + 0.055) * k - up, lamp);
+            double h1 = r * 0.115;
+            void Say(double u, double v, string name, string value, Color32 c, int align)
+            {
+                pen.Text(name, u * r, v * r, h1 * 0.80, faint, align);
+                pen.Text(value, u * r, (v + 0.19) * r, h1, c, align);
+            }
+            Say(-0.93, -0.86, "GEAR", t.gearPosition >= 1 ? "DOWN" : t.gearPosition <= 0 ? "UP" : "MOVING", t.gearPosition >= 1 ? green : t.gearPosition <= 0 ? white : amber, -1);
+            Say(0.93, -0.86, "FLAPS", Flaps(t), t.flapPosition < 0.02 ? white : green, 1);
+            Say(-0.93, 0.70, "BRAKE", t.brakes ? "ON" : "OFF", t.brakes ? amber : white, -1);
+            Say(0.93, 0.70, "AIRBRK", t.speedBrakePosition > 0.02 ? "OUT" : "IN", t.speedBrakePosition > 0.02 ? amber : white, 1);
+            pen.Text("G", -0.18 * r, 0.89 * r, h1 * 0.80, faint); pen.Text(F("{0:0.0}", t.loadFactor), 0.05 * r, 0.89 * r, h1, t.loadFactor > spec.maxLoadFactor ? red : white);
+        }
+
         private void Row(double r, double v, string name, string value, Color32 col)
         {
             pen.Text(name, -r * 0.92, r * v, r * 0.125, faint, -1);
@@ -924,8 +1035,46 @@ namespace FullEnvelope.Game
         private void Stick(Vec3 foot, double high, double back, double side)
         {
             var top = foot + new Vec3(-back, side, -high);
+            if (fighter)
+            {
+                Handle(top, (top - foot).Normalized());
+                pen.Tube(foot, top, 0.011, 0.011, bezel);
+                return;
+            }
             pen.Bar(foot, top, 0.010, bezel);
             pen.Bar(top, top + (top - foot).Normalized() * 0.11, 0.019, black);
+        }
+
+        /// <summary>The fighter's stick: a grip shaped to a hand, leaning forward, with a trigger, a hat and two buttons.</summary>
+        private void Handle(Vec3 at, Vec3 up)
+        {
+            var fore = (Vec3.X - up * Vec3.X.Dot(up)).Normalized();
+            Vec3 On(double f, double u, double y = 0) => at + fore * f + up * u + new Vec3(0, y, 0);
+            pen.Tube(On(0, -0.004), On(0, 0.008), 0.024, 0.026, black, 14);
+            pen.Tube(On(0, 0.008), On(0.004, 0.040), 0.019, 0.0165, black, 14);
+            pen.Tube(On(0.004, 0.040), On(0.012, 0.085), 0.0165, 0.0190, black, 14);
+            pen.Tube(On(0.012, 0.085), On(0.018, 0.112), 0.0190, 0.0215, black, 14);
+            pen.Tube(On(0.018, 0.112), On(0.016, 0.124), 0.0215, 0.0130, black, 14);
+            pen.Tube(On(0.030, 0.088), On(0.034, 0.068), 0.0045, 0.0030, bezel, 8);
+            pen.Tube(On(0.004, 0.122), On(0.001, 0.131), 0.0050, 0.0062, bezel, 10);
+            pen.Tube(On(0.018, 0.122, 0.011), On(0.018, 0.128, 0.011), 0.0040, 0.0038, Rgb(0.45, 0.07, 0.05, 0.2), 8);
+            pen.Tube(On(0.018, 0.122, -0.011), On(0.018, 0.128, -0.011), 0.0040, 0.0038, bezel, 8);
+        }
+
+        /// <summary>The fighter's two throttles, side by side, on arms that swing in the slide.</summary>
+        private void Throttles(Vec3 foot, double lean)
+        {
+            for (int s = -1; s <= 1; s += 2)
+            {
+                var at = foot + new Vec3(0, s * 0.013, 0.012);
+                var top = at + new Vec3(Math.Sin(lean), 0, -Math.Cos(lean)) * 0.112;
+                pen.Tube(at, top, 0.0050, 0.0050, bezel, 8);
+                var side = new Vec3(0, s * 0.0105, 0);
+                pen.Tube(top + side + new Vec3(-0.036, 0, 0.007), top + side + new Vec3(-0.012, 0, -0.002), 0.0110, 0.0150, black, 12);
+                pen.Tube(top + side + new Vec3(-0.012, 0, -0.002), top + side + new Vec3(0.030, 0, 0.000), 0.0150, 0.0140, black, 12);
+                pen.Tube(top + side + new Vec3(0.030, 0, 0.000), top + side + new Vec3(0.040, 0, 0.003), 0.0140, 0.0070, black, 12);
+                pen.Tube(top + side + new Vec3(0.010, 0, -0.013), top + side + new Vec3(0.010, 0, -0.019), 0.0048, 0.0042, s < 0 ? bezel : Rgb(0.45, 0.46, 0.47, 0.3), 8);
+            }
         }
 
         /// <summary>A column from the floor; the wheel on it turns with the ailerons.</summary>
@@ -957,6 +1106,7 @@ namespace FullEnvelope.Game
             int levers = deck ? spec.engineCount : 1;
             var at = deck ? new Vec3(e.x + 0.52, 0, e.z + 0.508) : e + new Vec3(0.20, -plan.half + 0.085, 0.49);
             double lean = (t.throttle - 0.5) * 1.1, apart = Math.Min(0.052, 0.27 / levers), thick = Math.Min(0.017, apart * 0.36);
+            if (fighter) { Throttles(at, lean); return; }
             for (int i = 0; i < levers; i++)
             {
                 var foot = at + new Vec3(0, (i - (levers - 1) / 2.0) * apart, 0);

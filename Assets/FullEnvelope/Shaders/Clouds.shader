@@ -37,7 +37,7 @@ Shader "Hidden/FullEnvelope/Clouds"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            float4 _FE_CloudSteps; // steps, light steps, reach (m), frame
+            float4 _FE_CloudSteps; // steps, light steps, reach (m), how near they begin (m)
 
             float TwoLobes(float c) { return lerp(PhaseM(c), 1.0 / (4.0 * PI), 0.55); }
 
@@ -72,6 +72,7 @@ Shader "Hidden/FullEnvelope/Clouds"
                         span.y = d.y < 0.0 && bl > 0.0 ? (-d.y - sqrt(bl)) / (2.0 * a) : (-d.y + sqrt(max(bh, 0.0))) / (2.0 * a);
                     }
                 }
+                span.x = max(span.x, _FE_CloudSteps.w);
                 span.y = min(span.y, stop);
                 if (span.x >= span.y) return float4(0, 0, 0, 1);
 
@@ -88,7 +89,8 @@ Shader "Hidden/FullEnvelope/Clouds"
                 float t = span.x, through = 1.0;
                 float3 light = 0.0;
                 float where_ = 0.0, weight = 0.0;
-                float fineStep = max((span.y - span.x) / steps, 45.0);
+                // Never longer than all there is to see through, or the cockpit of an aircraft in a cloud fills with it.
+                float fineStep = max((span.y - span.x) / steps, min(45.0, span.y - span.x));
                 t += fineStep * grain;
                 [loop] for (int k = 0; k < steps; k++)
                 {

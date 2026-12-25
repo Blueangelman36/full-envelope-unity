@@ -28,12 +28,12 @@ graphics. The README is for the person who flies it; this file is for whoever ch
 | Folder | What |
 |---|---|
 | `Assets/FullEnvelope/Scripts/Sim` | Flight model, atmosphere, weather, terrain heights, traffic, challenges |
-| `Assets/FullEnvelope/Scripts/Game` | Everything Unity: `App` (start here), `Session`, `Stage` (draws a frame), `CameraRig`, `Controls`, `Hud`, `Menu` |
+| `Assets/FullEnvelope/Scripts/Game` | Everything Unity: `App` (start here), `Session`, `Stage` (draws a frame), `CameraRig`, `Controls`, `Hud`, `Menu`, `Sound` (plays) and `Voices` (makes the samples) |
 | `Assets/FullEnvelope/Shaders` | `Core.hlsl` is shared by all of them |
 | `Assets/FullEnvelope/Editor` | `ProjectSetup` makes every asset in `Made/`, the scene and the player settings; `Builds` |
 | `Assets/FullEnvelope/Made` | Made by `ProjectSetup`. Don't edit by hand: change the script and run it (menu: Full Envelope, Set up the project) |
 | `Assets/FullEnvelope/Resources/Models` | The aircraft and buildings, made by `tools/models` (layout in its `Export.kt`, read by `ModelFile.cs`). `<id>-far` is the same aircraft with fewer triangles. Don't edit by hand |
-| `tools/models` | The Kotlin that builds the models, over the original's classes at a fixed commit. `ModelKit.kt` has what they share, `Carve.kt` cuts the openings, `OpenEdges.kt` refuses gaps |
+| `tools/models` | The Kotlin that builds the models, over the original's classes at a fixed commit. `ModelKit.kt` has what they share, `Carve.kt` cuts the openings, `OpenEdges.kt` refuses gaps. `CockpitFighter.kt` is the stealth fighter's cockpit |
 | `tools/export` | Records the original's flights for `Golden` |
 | `Assets/FullEnvelope/Tests` | `Sim` runs with and without Unity; `Golden` holds the recorded flights |
 
@@ -52,6 +52,11 @@ graphics. The README is for the person who flies it; this file is for whoever ch
   everything that fades with distance. `SkyLight.Through` repeats `Scatter.hlsl` on the CPU for the sun's colour.
 - **Clouds** (`CloudField.cs`, `CloudsFeature.cs`, `Clouds.shader`): a map of a 32 km square, given depth by marching through it.
   Storms stand where the simulation's updraughts are (`Storms.All`).
+- **The stealth fighter's cockpit** is in two places that must agree: the solid things in `CockpitFighter.kt`, and what is alive on its screens (and the stick
+  and throttles, which move) in the `asf` plan in `Instruments.cs`. Its shading is baked in, and pieces the pilot can't see are left out, so a view from
+  another place in it shows holes.
+- **Sound**: `Voices.cs` computes every sound and uses no Unity; no recordings, please. `Sound.Update` calls `Play(name, loud, pitch, pan)` each frame for
+  everything that should be heard; what isn't asked for fades out. Warnings are the ones the HUD shows (`Hud.WarningsNow`).
 - Colours carried over from the original were chosen on screen and go through `Paint()` in shaders.
 
 ## Checking a change
@@ -61,7 +66,7 @@ powershell -ExecutionPolicy Bypass -File tools\test.ps1
 ```
 
 runs everything: the simulation alone, then inside Unity, then the Windows build flown by a script (`Tryout.cs`, `-try`). Build first,
-or that last part tests an old copy. The project must not be open in the editor meanwhile.
+or that last part tests an old copy. It listens to itself (`Ear` in `Tryout.cs`) but plays nothing aloud. The project must not be open in the editor meanwhile.
 GitHub runs only the first half, since Unity's free licence can't be used there.
 
 For anything that shows, build for Windows (`tools\build.ps1`) and **look at it**:
@@ -79,7 +84,7 @@ A Windows PC is not a phone: frame times there only compare one change with anot
 powershell -ExecutionPolicy Bypass -File tools\models\models.ps1 -Source C:\path\to\full-envelope
 ```
 
-builds every model in about 20 seconds (it needs Android Studio, and only reads the original's clone). It prints how much of each aircraft shows
+builds every model in about 30 seconds (it needs Android Studio, and only reads the original's clone). It prints how much of each aircraft shows
 the inside of its skin, and fails above 0.08 %; what is left below that is the thin rims seen edge on. That check finds holes, not things
 that stick out through the skin, so look too: in a list for `-shots`, `aim=x,y,z` turns the camera round a point of
 the aircraft, without instruments, and `zoom=.06` goes right up to it.

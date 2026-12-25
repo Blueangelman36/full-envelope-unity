@@ -46,6 +46,27 @@ namespace FullEnvelope.Tests
         }
 
         [Test]
+        public void EverySoundIsCleanAndTheLoopsJoin()
+        {
+            foreach (var v in Voices.Loops.Concat(Voices.Cues))
+            {
+                float[] x = v.Value();
+                double peak = 0, sum = 0, step = 0;
+                for (int i = 0; i < x.Length; i++)
+                {
+                    Assert.IsTrue(!float.IsNaN(x[i]) && !float.IsInfinity(x[i]), v.Key + ": not a number at " + i);
+                    peak = Math.Max(peak, Math.Abs(x[i]));
+                    sum += (double)x[i] * x[i];
+                    if (i > 0) step = Math.Max(step, Math.Abs(x[i] - x[i - 1]));
+                }
+                Assert.LessOrEqual(peak, 1.0, v.Key + ": would distort");
+                Assert.Greater(Math.Sqrt(sum / x.Length), 0.01, v.Key + ": can't be heard");
+                if (Voices.Loops.ContainsKey(v.Key)) Assert.LessOrEqual(Math.Abs(x[0] - x[x.Length - 1]), step, v.Key + ": clicks each time it goes round");
+                else Assert.Less(Math.Abs(x[x.Length - 1]), 0.02, v.Key + ": is cut off");
+            }
+        }
+
+        [Test]
         public void EveryAircraftHasAModel()
         {
             foreach (var a in Aircraft.All) 
