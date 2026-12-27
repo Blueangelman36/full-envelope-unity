@@ -9,8 +9,8 @@ namespace FullEnvelope.EditorTools
     /// <summary>Builds from the command line: see tools/build.ps1.</summary>
     public static class Builds
     {
-        [MenuItem("Full Envelope/Build for Windows")]
-        public static void Windows() => Make(BuildTarget.StandaloneWindows64, "Build/Windows/FullEnvelope.exe");
+        [MenuItem("Never Exceed/Build for Windows")]
+        public static void Windows() => Make(BuildTarget.StandaloneWindows64, "Build/Windows/NeverExceed.exe");
 
         /// <summary>
         /// A signed APK. The key's place and password come from the environment (tools/build.ps1 asks for them)
@@ -28,7 +28,7 @@ namespace FullEnvelope.EditorTools
                 PlayerSettings.Android.keyaliasName = "fullenvelope";
                 PlayerSettings.Android.keyaliasPass = password;
                 Icons();
-                Make(BuildTarget.Android, "Build/Android/full-envelope-unity.apk");
+                Make(BuildTarget.Android, "Build/Android/never-exceed.apk");
             }
             finally
             {

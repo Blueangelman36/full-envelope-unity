@@ -11,7 +11,7 @@ namespace FullEnvelope.Tests
     public sealed class AppChecks
     {
         private static string Release(string tag, string file, string more = "") =>
-            "{\"tag_name\":\"" + tag + "\",\"name\":\"Full Envelope " + tag + "\",\"draft\":false,\"prerelease\":false" + more + ",\"assets\":["
+            "{\"tag_name\":\"" + tag + "\",\"name\":\"Never Exceed " + tag + "\",\"draft\":false,\"prerelease\":false" + more + ",\"assets\":["
             + (file == null ? "" : "{\"name\":\"" + file + "\",\"browser_download_url\":\"https://example.com/" + tag + "/" + file + "\"}") + "]}";
 
         [Test]
@@ -43,6 +43,24 @@ namespace FullEnvelope.Tests
         {
             Assert.AreEqual(12, UpdateCheck.Installed("0.1.12"));
             Assert.AreEqual(UpdateCheck.Installed(Application.version), UnityEditor.PlayerSettings.Android.bundleVersionCode);
+        }
+
+        [Test]
+        public void AnAchievementIsKept()
+        {
+            const Achievement a = Achievement.Astronaut;
+            bool had = Settings.Has(a);
+            try
+            {
+                PlayerPrefs.DeleteKey("won." + a);
+                Assert.IsFalse(Settings.Has(a));
+                Settings.Keep(a);
+                Assert.IsTrue(Settings.Has(a));
+                // The names are on people's phones: a new one goes at the end, and none is renamed.
+                CollectionAssert.AreEqual(new[] { "Supersonic", "Mach3", "Hypersonic", "Above70000", "Astronaut", "Landed", "SoftLanding", "Glider", "Dropped", "Race", "CleanRace", "Dogfight" },
+                    Achievements.All.Take(12).Select(x => x.ToString()));
+            }
+            finally { if (!had) PlayerPrefs.DeleteKey("won." + a); PlayerPrefs.Save(); }
         }
 
         [Test]

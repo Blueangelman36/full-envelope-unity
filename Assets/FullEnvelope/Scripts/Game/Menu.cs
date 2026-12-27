@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace FullEnvelope.Game
 {
-    public enum Page { Main, Settings, Aircraft, Challenges, Environment }
+    public enum Page { Main, Settings, Aircraft, Challenges, Environment, Achievements }
 
     /// <summary>The pause menu and its pages: a list of buttons to tap and bars to drag, in two columns.</summary>
     public sealed class Menu
@@ -50,9 +50,10 @@ namespace FullEnvelope.Game
             else if (!session.now.crashed) session.paused = false;
         }
 
-        /// <summary>Where the button whose words begin so was last drawn; null if there is none.</summary>
+        /// <summary>Where the button with these words, or whose words begin so, was last drawn; null if there is none.</summary>
         public Rect? Find(string label)
         {
+            foreach (var e in entries) if (e.label == label) return e.rect;
             foreach (var e in entries) if (e.label.StartsWith(label)) return e.rect;
             return null;
         }
@@ -64,6 +65,7 @@ namespace FullEnvelope.Game
             foreach (var e in entries)
             {
                 if (!e.rect.Contains(at)) continue;
+                if (e.tap == null && e.slide == null) return;
                 app.sound.Tap();
                 if (e.slide == null) e.tap?.Invoke(); else { held = e; Drag(at); }
                 return;
@@ -128,6 +130,7 @@ namespace FullEnvelope.Game
                     foreach (var start in spec.starts) e.Add(Tap(spec.StartLabel(start), () => Fly(() => { app.controls.SetFor(spec, start); session.Reset(start); })));
                     e.Add(Tap("Aircraft: " + spec.name, () => page = Page.Aircraft));
                     e.Add(Tap("Challenges", () => page = Page.Challenges));
+                    e.Add(Tap(Hud.F("Achievements: {0} of {1}", app.won.Count, Achievements.All.Length), () => page = Page.Achievements));
                     e.Add(Set("Other aircraft: " + Settings.Label(s.traffic), () => s.traffic = Settings.Next(s.traffic)));
                     if (tilts) e.Add(Tap("Centre the tilt here", app.controls.CentreTilt));
                     e.Add(Tap("Settings", () => page = Page.Settings));
@@ -152,6 +155,11 @@ namespace FullEnvelope.Game
                         var best = Settings.Best(k);
                         e.Add(Tap(Challenge.Label(k) + (best == null ? "" : " · best " + Hud.Clock(best.Value)), () => Begin(k)));
                     }
+                    e.Add(Tap("Back", () => page = Page.Main));
+                    break;
+                case Page.Achievements:
+                    // Nothing to tap: gold ones are earned.
+                    foreach (var a in Achievements.All) e.Add(Tap(Achievements.Label(a) + " · " + Achievements.How(a, s.Metric), null, app.won.Contains(a)));
                     e.Add(Tap("Back", () => page = Page.Main));
                     break;
                 case Page.Environment: Environment(e); break;
@@ -295,9 +303,10 @@ namespace FullEnvelope.Game
             }
             b.ink = Hud.White;
 
-            string note = page == Page.Challenges ? "Both are flown in the stealth fighter, in still, fair weather. Your best times are kept on this device."
+            string note = page == Page.Challenges ? "Both are flown in the F-22, in still, fair weather. Your best times are kept on this device."
                 : page == Page.Environment ? (challenge != null ? "The challenges are always flown in still, fair weather; this is for your other flights." : RunwayWind(settings.weather))
                 : page == Page.Settings ? "Lower graphics draw fewer trees, softer clouds and a smaller picture; the HUD stays sharp."
+                : page == Page.Achievements ? "The gold ones are yours. A speed or height has to be passed on the way up; starting beyond it doesn't count."
                 : page == Page.Aircraft ? spec.name + ": " + spec.description
                 : challenge != null ? Challenge.How(challenge.kind)
                 : Application.isMobilePlatform ? "Tilt to fly · drag the picture to move the camera · Back again to quit."
@@ -307,7 +316,10 @@ namespace FullEnvelope.Game
                 float size = text * 0.7f, wide = b.Measure(s, size);
                 b.Text(s, width / 2, y, wide > width - 2 * margin ? size * (width - 2 * margin) / wide : size, c);
             }
-            Small(note, Mathf.Min(top + rows * (rowH + gap) + unit, height - margin - unit * 2.4f), Hud.White);
+            // What the flight just ended earned, which the notices may not have had time to say.
+            bool news = page == Page.Main && app.wonNow.Count > 0 && (done || t.crashed);
+            if (news) note = (app.wonNow.Count == 1 ? "New achievement: " : "New achievements: ") + string.Join(", ", app.wonNow.ConvertAll(Achievements.Label));
+            Small(note, Mathf.Min(top + rows * (rowH + gap) + unit, height - margin - unit * 2.4f), news ? Hud.Gold : Hud.White);
             Small(UpdateText(), height - margin - unit * 1.1f, app.update.state == UpdateState.Available ? Hud.Amber : Hud.Caption);
             Small(spec.name + " · version " + Application.version, height - margin, Hud.Caption);
         }

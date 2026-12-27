@@ -1,6 +1,6 @@
 # Builds the app on this computer.
-#   build.ps1 -For Windows            Build\Windows\FullEnvelope.exe
-#   build.ps1 -For Android            Build\Android\full-envelope-unity.apk, signed with your key (asks for its password)
+#   build.ps1 -For Windows            Build\Windows\NeverExceed.exe
+#   build.ps1 -For Android            Build\Android\never-exceed.apk, signed with your key (asks for its password)
 #   build.ps1 -For Android -Publish   ... and puts it on the repository's Releases page
 param(
     [ValidateSet("Windows", "Android")][string]$For = "Windows",
@@ -32,7 +32,7 @@ if ($code -ne 0) { Write-Host "The build failed. The whole story is in $log" -Fo
 
 if ($Publish -and $For -eq "Android") {
     # The number comes out of the finished file, so the release can't be called something the app isn't.
-    $apk = Join-Path $root "Build\Android\full-envelope-unity.apk"
+    $apk = Join-Path $root "Build\Android\never-exceed.apk"
     $aapt = Get-ChildItem (Join-Path $player "SDK\build-tools") -Recurse -Filter aapt2.exe | Select-Object -Last 1 -ExpandProperty FullName
     $badge = & $aapt dump badging $apk | Select-Object -First 1
     if ($badge -notmatch "versionCode='(\d+)' versionName='([^']+)'") { throw "Couldn't read the version of $apk" }
@@ -40,6 +40,6 @@ if ($Publish -and $For -eq "Android") {
     Write-Host "Built. Putting $name on the Releases page..."
     git -C $root push
     if ($LASTEXITCODE -ne 0) { throw "git push failed" }
-    gh release create "build-$number" $apk --repo Blueangelman36/full-envelope-unity --target (git -C $root rev-parse HEAD) --title "Full Envelope (Unity) $name" --generate-notes
+    gh release create "build-$number" $apk --repo Blueangelman36/full-envelope-unity --target (git -C $root rev-parse HEAD) --title "Never Exceed $name" --generate-notes
     if ($LASTEXITCODE -ne 0) { throw "Publishing failed" }
 }

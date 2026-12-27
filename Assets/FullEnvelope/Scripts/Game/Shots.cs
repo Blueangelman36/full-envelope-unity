@@ -8,7 +8,7 @@ using UnityEngine;
 namespace FullEnvelope.Game
 {
     /// <summary>
-    /// Takes the pictures listed in a file and quits: FullEnvelope.exe -shots list.txt -out folder. One
+    /// Takes the pictures listed in a file and quits: NeverExceed.exe -shots list.txt -out folder. One
     /// picture a line, "name key=value ...": see Pose for the keys. For checking the graphics by eye, and for the README.
     /// </summary>
     public sealed class Shots : MonoBehaviour
@@ -85,6 +85,7 @@ namespace FullEnvelope.Game
             bool brake = false;
             var aim = Vec3.Zero;
             string page = null;
+            var earned = new System.Collections.Generic.List<Achievement>();
             foreach (string w in words)
             {
                 int eq = w.IndexOf('=');
@@ -119,6 +120,8 @@ namespace FullEnvelope.Game
                     case "flaps": flaps = N(); break;
                     case "gear": gear = N() > 0; break;
                     case "menu": menu = true; page = v; break;
+                    // Achievements to have, by name, with commas between them; the first is the one being told of.
+                    case "earned": foreach (string a in v.Split(',')) earned.Add((Achievement)Enum.Parse(typeof(Achievement), a)); break;
                     case "drop": drop = N() > 0; break;
                     case "time": time = N(); break;
                     // Close up: a point of the aircraft to look at (metres forward, right, down of its middle), and no instruments.
@@ -147,6 +150,8 @@ namespace FullEnvelope.Game
             // Long enough ago for trails, gear and the chase camera to have caught up.
             for (double t = 0; t < run; t += 1.0 / 60) { s.Step(1.0 / 60); app.rig.Take(s.now, s.sim.spec, 1.0 / 60, false); app.stage.Follow(s); }
             if (drop) s.Drop();
+            app.won.Clear(); app.wonNow.Clear();
+            foreach (var a in earned) app.Earn(a);
             app.controls.Show(s.input);
             app.controls.Arrange();
             app.Menu(menu ? page : null);

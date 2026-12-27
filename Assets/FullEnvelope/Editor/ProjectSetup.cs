@@ -15,7 +15,7 @@ namespace FullEnvelope.EditorTools
     /// <summary>
     /// Makes every asset the project needs that isn't code, a shader or a model: the render pipeline's settings,
     /// materials, the block of cloud noise, the scene and the player settings. Safe to run again: it changes
-    /// what is there. Menu: Full Envelope, Set up the project.
+    /// what is there. Menu: Never Exceed, Set up the project.
     /// </summary>
     public static class ProjectSetup
     {
@@ -23,9 +23,9 @@ namespace FullEnvelope.EditorTools
         /// <summary>Never change it: a phone would take the next version for another app.</summary>
         private const string AppId = "io.github.blueangelman36.fullenvelope.unity";
         /// <summary>Raise by one for every release: the version's last figure, Android's version code and the release's tag.</summary>
-        public const int Number = 3;
+        public const int Number = 4;
 
-        [MenuItem("Full Envelope/Set up the project")]
+        [MenuItem("Never Exceed/Set up the project")]
         public static void Run()
         {
             Directory.CreateDirectory(Made);
@@ -218,7 +218,7 @@ namespace FullEnvelope.EditorTools
         private static void Player()
         {
             PlayerSettings.companyName = "Blueangelman36";
-            PlayerSettings.productName = "Full Envelope";
+            PlayerSettings.productName = "Never Exceed";
             PlayerSettings.bundleVersion = "0.1." + Number;
             PlayerSettings.Android.bundleVersionCode = Number;
             PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/FullEnvelope/Icon.png") }, IconKind.Any);

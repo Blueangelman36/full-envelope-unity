@@ -20,7 +20,7 @@ if ([int]$run.failed -gt 0) {
     Select-Xml -Path $results -XPath "//test-case[@result='Failed']" | ForEach-Object { Write-Host "  $($_.Node.name): $($_.Node.failure.message.InnerText)" -ForegroundColor Red }
     exit 1
 }
-$app = Join-Path $root "Build\Windows\FullEnvelope.exe"
+$app = Join-Path $root "Build\Windows\NeverExceed.exe"
 if (-not (Test-Path $app)) { Write-Host "Not flown: there is no Windows build. Make one with tools\build.ps1."; exit 0 }
 $log = Join-Path $root "Logs\try.log"
 $p = Start-Process $app -ArgumentList "-try", "-screen-width", "1280", "-screen-height", "720", "-screen-fullscreen", "0", "-logFile", "`"$log`"" -PassThru

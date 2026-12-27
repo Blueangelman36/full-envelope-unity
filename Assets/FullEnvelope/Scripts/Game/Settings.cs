@@ -80,7 +80,7 @@ namespace FullEnvelope.Game
             };
         }
 
-        // ---- Best times and camera places ------------------------------------------------------
+        // ---- Best times, achievements and camera places ------------------------------------------------------
 
         /// <summary>The best time for a challenge, seconds; null when it has not been finished.</summary>
         public static double? Best(ChallengeKind k)
@@ -90,6 +90,9 @@ namespace FullEnvelope.Game
         }
 
         public static void KeepBest(ChallengeKind k, double seconds) { PlayerPrefs.SetFloat("best." + k, (float)seconds); PlayerPrefs.Save(); }
+
+        public static bool Has(Achievement a) => PlayerPrefs.GetInt("won." + a, 0) != 0;
+        public static void Keep(Achievement a) { PlayerPrefs.SetInt("won." + a, 1); PlayerPrefs.Save(); }
 
         public static CamAdjust Camera(CameraView v)
         {

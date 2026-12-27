@@ -102,6 +102,8 @@ namespace FullEnvelope.Game
         /// <summary>The rocket plane has let go of the bomber, or the bomber of it.</summary>
         public void Dropped() { Restart(); Cue("lock", 0.9f); }
 
+        public void Earned() => Cue("done", 0.35f);
+
         /// <summary>A button of the menu.</summary>
         public void Tap() { if (cues.TryGetValue("tap", out var c)) always.PlayOneShot(c, 0.35f); }
 

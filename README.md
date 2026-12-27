@@ -1,23 +1,25 @@
-# Full Envelope, in Unity
+# Never Exceed
 
 A flight simulator about flying high-performance jets through their whole flight envelope: from a standstill on
-the runway to beyond Mach 3, and from the ground to the edge of space. It is
-[Full Envelope](https://github.com/Blueangelman36/full-envelope), an Android app written straight on OpenGL ES, rebuilt in
-**Unity 6** for better graphics. It flies exactly the same; it looks different.
+the runway to beyond Mach 3, and from the ground to the edge of space. The name is the red line on an airspeed dial: the speed never to exceed.
 
-![The stealth fighter above the clouds](docs/clouds.jpg)
+It is [Full Envelope](https://github.com/Blueangelman36/full-envelope), an Android app written straight on OpenGL ES, rebuilt in
+**Unity 6** for better graphics. It flies exactly the same; it looks different. Up to version 0.1.3 it was called Full Envelope too, and this
+repository and the code still use that name.
+
+![The F-22 above the clouds](docs/clouds.jpg)
 
 | | |
 |---|---|
 | ![Low over the fields](docs/low.jpg) | ![The mountains](docs/mountains.jpg) |
-| ![Evening at height](docs/evening.jpg) | ![In the fighter's cockpit](docs/cockpit.jpg) |
-| ![The stealth fighter](docs/fighter.jpg) | ![The heavy bomber](docs/bomber.jpg) |
-| ![The swing-wing bomber on the runway](docs/runway.jpg) | |
+| ![Evening at height](docs/evening.jpg) | ![In the F-22's cockpit](docs/cockpit.jpg) |
+| ![The F-22](docs/fighter.jpg) | ![The B-52](docs/bomber.jpg) |
+| ![The B-1B on the runway](docs/runway.jpg) | |
 
 *Pictures taken by the app itself, on a Windows laptop, at the High setting.*
 
-**Status: third version** (2026-12-24): sound, and a new cockpit for the stealth fighter. The second had new aircraft models, more natural ground, and the
-mountain run fixed. This one has been checked on Windows only, and its sound by measurement, not by ear: see [What is not verified](#what-is-not-verified).
+**Status: fourth version** (2026-12-27): the new name, achievements, the aircraft called by their real names, and no more space agency's markings on two of them. The third brought sound and a new cockpit for the
+stealth fighter; the second new aircraft models, more natural ground, and the mountain run fixed. This one has been checked on Windows only, and its sound by measurement, not by ear: see [What is not verified](#what-is-not-verified).
 
 ## What is new compared with the original
 
@@ -31,6 +33,7 @@ mountain run fixed. This one has been checked on Windows only, and its sound by 
 | Ground | Grid down to 8 m | Grid down to 4 m; fields of uneven shape with crop rows, tramlines and margins; wet tarmac in rain |
 | Picture | | Bloom, film-like tones, and an exposure that adapts when you fly out of a cloud |
 | Sound | None | Engines, afterburner, wind, wheels, gun, rain and thunder, the cockpit's warnings, and a sonic boom when you are passed faster than sound |
+| Achievements | None | Twelve, for speed, height, landings, the drop and the challenges |
 | Where it runs | Android | Android, and Windows with a keyboard, mouse or gamepad |
 
 What the original still does better: it is tiny (0.3 MB), and it asks far less of a phone.
@@ -40,7 +43,7 @@ What the original still does better: it is tiny (0.3 MB), and it asks far less o
 **On an Android phone** (Android 8 or newer, 64-bit):
 
 1. On the phone, open the [Releases page](https://github.com/Blueangelman36/full-envelope-unity/releases) in the browser.
-2. Under the newest build, tap `full-envelope-unity.apk`, then open it from the downloads.
+2. Under the newest build, tap the file that ends in `.apk`, then open it from the downloads.
 3. The phone asks whether the browser may install apps: allow it, go back, and tap **Install**.
 
 This is a different app
@@ -68,7 +71,7 @@ You need a Windows PC, about 20 GB of space, and [Git](https://git-scm.com). All
    ```
 2. Then:
    ```powershell
-   C:\Projects\plane-app-unity\Build\Windows\FullEnvelope.exe
+   C:\Projects\plane-app-unity\Build\Windows\NeverExceed.exe
    ```
 
 ### Build the Android app
@@ -84,7 +87,7 @@ You need a Windows PC, about 20 GB of space, and [Git](https://git-scm.com). All
    ```powershell
    powershell -ExecutionPolicy Bypass -File C:\Projects\plane-app-unity\tools\build.ps1 -For Android
    ```
-   The app is then at `Build\Android\full-envelope-unity.apk`. Add `-Publish` to also put it on the Releases page (the repository's owner only).
+   The app is then at `Build\Android\never-exceed.apk`. Add `-Publish` to also put it on the Releases page (the repository's owner only).
 
 ## How to fly
 
@@ -100,7 +103,7 @@ However you hold it when a flight starts counts as the centre. Prefer thumbs? **
 | Wheel brakes, speed brake | **BRAKE**, **SPD BRK** | B, X | B, d-pad up |
 | Change camera | the button named after the view | V | Y |
 | Move the camera | drag; pinch to zoom; double-tap resets | drag; wheel; double-click | |
-| Drop the rocket plane | **DROP** | R | d-pad right |
+| Drop the X-15 | **DROP** | R | d-pad right |
 | Fire (dogfight) | **FIRE** | Space | A |
 | Menu | **MENU** or Back | Esc | Start |
 
@@ -112,10 +115,25 @@ However you hold it when a flight starts counts as the centre. Prefer thumbs? **
 - The controls won't let you pull past the aircraft's g limit or its stall.
 - **Sound**: **MENU → Settings → Sound** goes from full to medium, quiet and off.
 
-**The aircraft** (MENU → Aircraft): a stealth fighter, a swing-wing bomber, a flying-wing bomber, a Mach 3 reconnaissance jet, a
-Mach 3 bomber with folding wingtips, a heavy bomber, and a rocket plane that drops from under the heavy bomber's wing.
+**The aircraft** (MENU → Aircraft): the F-22 Raptor, a stealth fighter; the B-1B Lancer, a bomber whose wings sweep; the B-2 Spirit, a flying
+wing; the SR-71 Blackbird, a Mach 3 reconnaissance jet; the XB-70 Valkyrie, a Mach 3 bomber with folding wingtips; the B-52H Stratofortress; and the X-15, a
+rocket plane that drops from under the B-52's wing.
 **Challenges**: a mountain course through 16 rings, and a dogfight against three opponents. **Environment**: the time of day,
 cloud, rain, thunderstorms, wind and turbulence.
+
+**Achievements** (MENU → Achievements): twelve, kept on the device. The page shows how to earn each, and yours in gold.
+
+| | |
+|---|---|
+| Sound barrier, Three times sound, Hypersonic | pass Mach 1, 3 and 5 |
+| Dark sky, Astronaut wings | climb past 70,000 ft, and past 50 miles (264,000 ft) |
+| Back on the ground, Soft touch | land on the runway and stop; the same, touching down at under 150 ft/min |
+| No engine, no problem | land the X-15 and stop |
+| Let go | drop the X-15 from the B-52 |
+| Through the mountains, Every ring | finish the mountain run; finish it without missing a ring |
+| Three down | win the dogfight |
+
+A speed or height counts when you pass it on the way up. Some flights start beyond one already, and that alone earns nothing.
 
 The [original's README](https://github.com/Blueangelman36/full-envelope#how-to-fly) describes each aircraft, start point and
 challenge in full, and all of it holds here.
@@ -141,17 +159,18 @@ challenge in full, and all of it holds here.
 
 `tools\test.ps1` runs all of it on this computer:
 
-- **The simulation by itself** (133 checks, about 2 seconds, also on GitHub at every push): recorded flights from the original must come out within
+- **The simulation by itself** (137 checks, about 2 seconds, also on GitHub at every push): recorded flights from the original must come out within
   5 cm after 36 seconds, ground heights, traffic and challenges must match the original's, and the aircraft must take off, reach their speeds,
-  pull to their g limits and no further, fly hands off, and land the way they should.
-- **The same inside Unity**, plus: every aircraft has its model and a lighter copy with the same parts, the update check decides correctly, and every sound
+  pull to their g limits and no further, fly hands off, and land the way they should. Achievements must come for what was flown, once, and not for a crash, a hop or a flight
+  that starts beyond the mark.
+- **The same inside Unity**, plus: every aircraft has its model and a lighter copy with the same parts, the update check decides correctly, an achievement is kept, and every sound
   is clean: loud enough, never distorted, and without a click where a loop joins.
-- **The real app, flown by a script** (`FullEnvelope.exe -try`, about a minute): takes off with the keyboard, rolls, uses the mouse on buttons,
+- **The real app, flown by a script** (`NeverExceed.exe -try`, about a minute): takes off with the keyboard, rolls, uses the mouse on buttons,
   throttle and menus, changes settings, flies all seven aircraft, starts and leaves the dogfight,
-  and goes through the mountain run's rings, checking that the marker moves on to the next one each time. It measures what would come out of the speaker (and
+  goes through the mountain run's rings to the end, checking that the marker moves on to the next one each time, and drops the X-15, checking what both earn. It measures what would come out of the speaker (and
   stays silent itself): louder with the throttle, silent when paused, the shaker at the stall, a boom after a supersonic pass, a thump at touchdown.
 
-Pictures are checked by eye: `FullEnvelope.exe -shots tools\shots.txt -out Shots` takes a set.
+Pictures are checked by eye: `NeverExceed.exe -shots tools\shots.txt -out Shots` takes a set.
 
 ## What is not verified
 
@@ -160,8 +179,10 @@ Pictures are checked by eye: `FullEnvelope.exe -shots tools\shots.txt -out Shots
   on a laptop with a GeForce GTX 1650 Ti a frame takes 5 to 6 ms at High, about 4 at Medium and 3 to 5 at Low. The stealth fighter's new cockpit is the slowest
   view, 7 ms at High.
 - **Phones of other makes and sizes**, their notches among them, are untried.
+- **Winning the dogfight and landing the X-15** earn their achievements in the simulation's checks; nobody has done either in the app itself to see.
 - **Gamepads** are written for but none was plugged in.
-- The aircraft are built from public figures for their class. They fly plausibly; they are not data from any manufacturer.
+- The aircraft are built from public figures for their class. They fly plausibly; they are not data from any manufacturer. Names and markings say which
+  aircraft is meant: nobody who makes or flies the real ones made, approved or endorses this.
 
 ## Troubleshooting
 

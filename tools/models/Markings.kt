@@ -29,23 +29,21 @@ internal object Markings {
     private val white = rgb(0.76f, 0.76f, 0.74f)
     private val blue = rgb(0.035f, 0.065f, 0.17f)
     private val red = rgb(0.52f, 0.05f, 0.06f)
-    private val yellow = rgb(0.80f, 0.58f, 0.08f)
 
     // ---- What each aircraft wears ------------------------------------------------------
     // Positions are in the drawing's coordinates, like the rest of each model.
 
-    /** The rocket plane: white on black, and the space agency's yellow band across the fin. */
+    /** The rocket plane: white on black. The real one had the space agency's band on its fin: left off, since the agency doesn't allow its name in promotion. */
     fun rocket(): List<Mark> = bothSides { s ->
         side(s, 0.75, 0.05, text("U.S. AIR FORCE", 0.30, white)) +
-            band(s, -6.0, -1.52, 4.0, 0.42, "NASA", 0.29, textX = -6.05) +
             side(s, -6.45, -0.86, text("66670", 0.25, white))
     } + wings(2.10, -2.40, star(0.30, blue, white, red), text("USAF", 0.46, white))
 
-    /** The Mach 3 bomber as it flew for the space agency: black on white, full-colour stars. */
+    /** The Mach 3 bomber: black on white, full-colour stars. No agency's band here either. */
     fun mach3Bomber(): List<Mark> = bothSides { s ->
         side(s, 9.6, -1.15, text("U.S. AIR FORCE", 0.72, black)) +
             side(s, 4.9, -1.15, star(0.55, blue, white, red)) +
-            fins(s, 4.39) { band(it, -26.2, -3.10, 9.0, 0.80, "NASA", 0.56, textX = -26.4) + side(it, -25.9, -2.25, text("20001", 0.48, black)) }
+            fins(s, 4.39) { side(it, -25.9, -2.25, text("20001", 0.48, black)) }
     } + wings(7.2, -17.0, star(0.95, blue, white, red), text("USAF", 1.5, black))
 
     /** The Mach 3 reconnaissance aircraft: white on black along the body, dull red numbers on the fins. */
@@ -112,11 +110,6 @@ internal object Markings {
     private fun fins(s: Double, y: Double, marks: (Double) -> List<Mark>) = listOf(-1.0, 1.0).flatMap(marks)
         .map { Mark(Vec3(it.at.x, s * y, it.at.z), it.out, it.up, it.shapes, 0.5) }
 
-    /** The space agency's band: yellow with black letters, right across a fin. */
-    private fun band(s: Double, x: Double, z: Double, length: Double, height: Double, words: String, letters: Double, textX: Double): List<Mark> =
-        side(s, x, z, listOf(rectangle(-length / 2, -height / 2, length / 2, height / 2, yellow))) +
-            side(s, textX, z, text(words, letters, black))
-
     /**
      * The usual four on the wings: the star on the left one's top and the right one's bottom,
      * the letters on the other two. All are upright seen from behind.
@@ -131,9 +124,6 @@ internal object Markings {
     }
 
     // ---- Shapes ------------------------------------------------------------------------
-
-    private fun rectangle(x0: Double, y0: Double, x1: Double, y1: Double, color: FloatArray) =
-        Shape(listOf(doubleArrayOf(x0, y0), doubleArrayOf(x1, y0), doubleArrayOf(x1, y1), doubleArrayOf(x0, y1)), color)
 
     /**
      * The national insignia, [r] the radius of its disc: a white star in a blue disc between

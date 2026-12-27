@@ -30,8 +30,19 @@ namespace FullEnvelope.Game
         /// <summary>A line to show along the bottom for a while.</summary>
         public string banner = "";
         public float bannerUntil;
+        /// <summary>Achievements still to be told of, one after another, and when the first of them goes.</summary>
+        private readonly Queue<Achievement> earned = new Queue<Achievement>();
+        private float earnedUntil;
+        private const float EarnedFor = 4f;
 
         public Hud(App app) { this.app = app; }
+
+        public void Restart() => earned.Clear();
+        public void Earned(Achievement a)
+        {
+            if (earned.Count == 0) earnedUntil = Time.unscaledTime + EarnedFor;
+            earned.Enqueue(a);
+        }
 
         public static string F(string format, params object[] a) => string.Format(CultureInfo.InvariantCulture, format, a);
         private static int Whole(double v) => (int)Math.Round(v, MidpointRounding.AwayFromZero);
@@ -64,8 +75,11 @@ namespace FullEnvelope.Game
                 Notice(challenge.message, challenge.good ? Gold : Red, text * (challenge.message.Length > 40 ? 0.8f : 1.15f));
             else if (now < bannerUntil) Notice(banner, Amber, text * 0.8f);
             else if (t.canDrop)
-                Notice(session.sim.spec.engineKind == EngineKind.Rocket ? "On the bomber's wing · DROP to let go, then open the throttle"
-                    : "Rocket plane on the right wing · DROP takes you into its cockpit", Amber, text * 0.8f);
+                Notice(session.sim.spec.engineKind == EngineKind.Rocket ? "On the B-52's wing · DROP to let go, then open the throttle"
+                    : "X-15 on the right wing · DROP takes you into its cockpit", Amber, text * 0.8f);
+            if (earned.Count > 0 && now > earnedUntil) { earned.Dequeue(); earnedUntil = now + EarnedFor; }
+            // Above the other notices, which may be up at the same time.
+            if (earned.Count > 0) Notice("Achievement: " + Achievements.Label(earned.Peek()) + " · " + Achievements.How(earned.Peek(), metric), Gold, text * 0.8f, 1.5f);
             if (session.settings.showFrameRate) Label(F("{0:0} fps", frameRate), controls.left, margin + unit * 0.8f, White, text * 0.75f, Align.Left);
         }
 
@@ -463,9 +477,9 @@ namespace FullEnvelope.Game
         }
 
         /// <summary>One line along the bottom, on a dark plate: some cockpit panels are nearly white.</summary>
-        private void Notice(string s, Color32 c, float size)
+        private void Notice(string s, Color32 c, float size, float up = 0f)
         {
-            float half = b.Measure(s, size) / 2 + unit * 0.4f, y = height - margin - unit * 1.6f;
+            float half = b.Measure(s, size) / 2 + unit * 0.4f, y = height - margin - unit * (1.6f + up);
             b.Plate(Rect.MinMaxRect(width / 2 - half, y - unit * 0.85f, width / 2 + half, y + unit * 0.35f), unit * 0.25f, Rgb(0, 0, 0, 150));
             b.Text(s, width / 2, y, size, c);
         }

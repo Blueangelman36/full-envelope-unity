@@ -9,7 +9,7 @@ namespace FullEnvelope.Game
 {
     /// <summary>
     /// Flies the real app with a keyboard and mouse that aren't there, and says in the log whether it did what
-    /// a pilot would expect: FullEnvelope.exe -try. It covers what the simulation's checks can't: that keys, buttons, menus
+    /// a pilot would expect: NeverExceed.exe -try. It covers what the simulation's checks can't: that keys, buttons, menus
     /// and settings reach the aircraft. Exit code 1 if anything failed.
     /// </summary>
     public sealed class Tryout : MonoBehaviour
@@ -89,8 +89,8 @@ namespace FullEnvelope.Game
         private Vector2 Button(Act a) => app.controls.buttons.Find(b => b.act == a).rect.center;
 
         /// <summary>
-        /// Through every ring of the mountain run but the last (finishing would put a time in the records):
-        /// after each, the marker must be on the next one, not on the one just flown through.
+        /// Through every ring of the mountain run: after each, the marker must be on the next one, not on the
+        /// one just flown through. Then its end: the menu, and what it earned.
         /// </summary>
         private IEnumerator Race()
         {
@@ -118,8 +118,39 @@ namespace FullEnvelope.Game
             }
             Check(right == gates.Length - 1, $"after each ring the next one is marked: {right} of {gates.Length - 1}");
             Check(rung == gates.Length - 1, "and each is heard");
-            yield return Tap(Key.Escape);
+            var end = gates[gates.Length - 1];
+            s.sim.Place(end.position - end.way * 150.0, end.way * 220.0, Quat.FromEuler(0, Math.Asin(-end.way.z), Math.Atan2(end.way.y, end.way.x)), 0.8);
+            app.rig.Restart(s.sim);
+            float until = Time.unscaledTime + 7f;
+            while (!s.paused && Time.unscaledTime < until) yield return null;
+            Check(s.paused && s.challenge != null && s.challenge.finished, "after the last ring the menu comes up");
+            Check(app.won.Contains(Achievement.Race) && app.won.Contains(Achievement.CleanRace), "finishing it clean earns both of its achievements");
+            yield return Frames(3);
             yield return Choose("Leave the challenge");
+        }
+
+        /// <summary>Drops the rocket plane with the button, then looks for the achievement on its page.</summary>
+        private IEnumerator Earns()
+        {
+            var s = app.session;
+            Check(!app.won.Contains(Achievement.Dropped), "nothing is dropped yet");
+            s.Select("hb", StartPoint.Mated);
+            app.controls.SetFor(s.sim.spec, StartPoint.Mated);
+            s.paused = false;
+            yield return For(1f);
+            Check(s.now.canDrop && app.won.Count > 0 && !app.won.Contains(Achievement.Dropped), "carrying it earns nothing");
+            yield return Click(Button(Act.Drop));
+            yield return For(0.3f);
+            Check(s.sim.spec.id == "rp" && app.won.Contains(Achievement.Dropped), "dropping it earns the achievement");
+            yield return Tap(Key.Escape);
+            yield return Choose("Achievements: " + app.won.Count + " of " + Achievements.All.Length);
+            Check(app.menu.page == Page.Achievements, "the menu has a page of them");
+            yield return Frames(3);
+            foreach (var a in Achievements.All) Check(app.menu.Find(Achievements.Label(a) + " · ") != null, "it lists \"" + Achievements.Label(a) + "\"");
+            yield return Choose(Achievements.Label(Achievement.Supersonic));
+            Check(app.menu.page == Page.Achievements && s.paused, "tapping one does nothing");
+            yield return Choose("Back");
+            Check(app.menu.page == Page.Main, "Back leaves the page");
         }
 
         private static object For(float seconds) => new WaitForSecondsRealtime(seconds);
@@ -166,6 +197,8 @@ namespace FullEnvelope.Game
             yield return For(0.6f);
             Check(sound.Gain("rumble") > before + 0.005f, "and its engines are heard after it");
             ear.Take("after it");
+
+            Check(app.won.Contains(Achievement.Supersonic) && !app.won.Contains(Achievement.Mach3), "passing Mach 1 earns its achievement, and not the one for Mach 3");
 
             // On to the runway, and into the ground.
             s.Select("asf", StartPoint.Approach);
@@ -310,6 +343,7 @@ namespace FullEnvelope.Game
             Check(s.challenge == null && s.sim.spec.id == s.settings.aircraft, "leaving it brings back your own aircraft");
             yield return Race();
             yield return Sounds();
+            yield return Earns();
             kept.Save();
             Debug.Log(failed == 0 ? "TRY everything worked" : "TRY " + failed + " failed");
             Application.Quit(failed == 0 ? 0 : 1);

@@ -1,6 +1,6 @@
 # For agents and developers
 
-Full Envelope rebuilt in Unity: the same flight simulation as
+Never Exceed: Full Envelope rebuilt in Unity, the same flight simulation as
 [full-envelope](https://github.com/Blueangelman36/full-envelope) (Kotlin, OpenGL ES), ported to C#, with new
 graphics. The README is for the person who flies it; this file is for whoever changes it.
 
@@ -14,11 +14,14 @@ graphics. The README is for the person who flies it; this file is for whoever ch
 - **C# 9** everywhere: that is what Unity compiles.
 - **Unity 6000.0** (long-term support), as `ProjectVersion.txt` says. It can't go back to an older version by editing that file: assets saved by a newer one don't
   build. Delete `Made/` and `UniversalRenderPipelineGlobalSettings.asset` and run the setup, which makes them again.
-- Never rename aircraft ids (`asf`, `swb`, `fwb`, `m3r`, `m3b`, `hb`, `rp`), `ChallengeKind`, `TrafficMode` or the
+- Never rename aircraft ids (`asf`, `swb`, `fwb`, `m3r`, `m3b`, `hb`, `rp`), `ChallengeKind`, `TrafficMode`, `Achievement` or the
   keys in `Settings.cs`: they are saved on people's phones.
 - Never change the application id in `ProjectSetup.cs`. A phone would take the next version for another app.
+- The game was renamed from Full Envelope after build 3. Only what people see changed: the application id, the namespaces, the folders, the signing key's
+  file and the repository keep the old name on purpose. `productName` is also where Windows keeps the settings, so changing it again resets them there.
 - The repository is public. No keys, passwords or personal details, in files or in commits.
-- **Content**: original art, names and code; aircraft are described by class. Real markings on the models are wanted; no agency logos
+- **Content**: original art and code. The aircraft are called by their real names (the owner's decision, 2026-12-27; before that they were described by class,
+  as comments and file names still do). Real Air Force markings on the models are wanted, but never NASA's name or logo (the owner's decision, 2026-12-27); no agency logos
   on the icon, in menus or on releases. It should look like a simulator, not a game: muted colours, green only on the head-up display.
 - Challenges are flown in `Weather.Still`, or best times would mean nothing.
 - The README says what is **not** verified. Keep that list true.
@@ -31,7 +34,7 @@ graphics. The README is for the person who flies it; this file is for whoever ch
 | `Assets/FullEnvelope/Scripts/Game` | Everything Unity: `App` (start here), `Session`, `Stage` (draws a frame), `CameraRig`, `Controls`, `Hud`, `Menu`, `Sound` (plays) and `Voices` (makes the samples) |
 | `Assets/FullEnvelope/Shaders` | `Core.hlsl` is shared by all of them |
 | `Assets/FullEnvelope/Editor` | `ProjectSetup` makes every asset in `Made/`, the scene and the player settings; `Builds` |
-| `Assets/FullEnvelope/Made` | Made by `ProjectSetup`. Don't edit by hand: change the script and run it (menu: Full Envelope, Set up the project) |
+| `Assets/FullEnvelope/Made` | Made by `ProjectSetup`. Don't edit by hand: change the script and run it (menu: Never Exceed, Set up the project) |
 | `Assets/FullEnvelope/Resources/Models` | The aircraft and buildings, made by `tools/models` (layout in its `Export.kt`, read by `ModelFile.cs`). `<id>-far` is the same aircraft with fewer triangles. Don't edit by hand |
 | `tools/models` | The Kotlin that builds the models, over the original's classes at a fixed commit. `ModelKit.kt` has what they share, `Carve.kt` cuts the openings, `OpenEdges.kt` refuses gaps. `CockpitFighter.kt` is the stealth fighter's cockpit |
 | `tools/export` | Records the original's flights for `Golden` |
@@ -57,6 +60,8 @@ graphics. The README is for the person who flies it; this file is for whoever ch
   another place in it shows holes.
 - **Sound**: `Voices.cs` computes every sound and uses no Unity; no recordings, please. `Sound.Update` calls `Play(name, loud, pitch, pan)` each frame for
   everything that should be heard; what isn't asked for fades out. Warnings are the ones the HUD shows (`Hud.WarningsNow`).
+- **Achievements** (`Achievements.cs` in `Sim`) only watch the flight; `App.Earn` tells of them and keeps them. A flight flown by a script
+  (`-try`, `-shots`) keeps none, and no best times either. They are not in the original.
 - Colours carried over from the original were chosen on screen and go through `Paint()` in shaders.
 
 ## Checking a change
@@ -72,7 +77,7 @@ GitHub runs only the first half, since Unity's free licence can't be used there.
 For anything that shows, build for Windows (`tools\build.ps1`) and **look at it**:
 
 ```powershell
-.\Build\Windows\FullEnvelope.exe -shots tools\shots.txt -out Shots -screen-width 1600 -screen-height 740
+.\Build\Windows\NeverExceed.exe -shots tools\shots.txt -out Shots -screen-width 1600 -screen-height 740
 ```
 
 takes the pictures listed in `tools/shots.txt` (what the words mean: `Shots.cs`) and writes frame times in its log.

@@ -189,7 +189,7 @@ namespace FullEnvelope.Sim
             switch (start)
             {
                 case StartPoint.HighFast: return engineKind == EngineKind.Rocket ? $"Re-entry, {feet} ft, Mach {mach}" : $"High and fast, {feet} ft, Mach {mach}";
-                case StartPoint.Mated: return engineKind == EngineKind.Rocket ? "Under the bomber's wing, 45,000 ft" : "Carrying the rocket plane, 45,000 ft";
+                case StartPoint.Mated: return engineKind == EngineKind.Rocket ? "Under the B-52's wing, 45,000 ft" : "Carrying the X-15, 45,000 ft";
                 case StartPoint.Runway: return "Runway, ready for take-off";
                 case StartPoint.Drop: return "Drop launch, 45,000 ft";
                 case StartPoint.AirLow: return "In the air, 10,000 ft";
@@ -224,8 +224,8 @@ namespace FullEnvelope.Sim
         public static readonly AircraftSpec StealthFighter = new AircraftSpec
         {
             id = "asf",
-            name = "Stealth fighter",
-            description = "Twin-engine air-superiority fighter. Supercruise, Mach 2 with afterburner, 9 g.",
+            name = "F-22 Raptor",
+            description = "Twin-engine stealth air-superiority fighter. Supercruise, Mach 2 with afterburner, 9 g.",
             wingAreaM2 = 78.0, spanM = 13.6, chordM = 5.75,
             emptyMassKg = 19700.0, fuelCapacityKg = 8200.0,
             ixx = 60000.0, iyy = 300000.0, izz = 340000.0,
@@ -272,7 +272,7 @@ namespace FullEnvelope.Sim
         public static readonly AircraftSpec SwingWingBomber = new AircraftSpec
         {
             id = "swb",
-            name = "Swing-wing bomber",
+            name = "B-1B Lancer",
             description = "Four-engine supersonic bomber. Wings sweep from 15° to 67° by themselves as speed rises.",
             wingAreaM2 = 181.0, spanM = 41.7, chordM = 6.0,
             emptyMassKg = 87000.0, fuelCapacityKg = 80000.0,
@@ -330,7 +330,7 @@ namespace FullEnvelope.Sim
         public static readonly AircraftSpec FlyingWingBomber = new AircraftSpec
         {
             id = "fwb",
-            name = "Flying-wing bomber",
+            name = "B-2 Spirit",
             description = "Tailless stealth bomber. Subsonic, long-legged; yaw by split wingtip brakes.",
             wingAreaM2 = 478.0, spanM = 52.4, chordM = 9.1,
             emptyMassKg = 71700.0, fuelCapacityKg = 60000.0,
@@ -377,7 +377,7 @@ namespace FullEnvelope.Sim
         public static readonly AircraftSpec Mach3Recon = new AircraftSpec
         {
             id = "m3r",
-            name = "Mach 3 reconnaissance jet",
+            name = "SR-71 Blackbird",
             description = "Twin-engine reconnaissance jet. Cruises at Mach 3.2 above 75,000 ft; engines work best flat out.",
             wingAreaM2 = 166.8, spanM = 16.9, chordM = 12.0,
             emptyMassKg = 30600.0, fuelCapacityKg = 36000.0,
@@ -432,8 +432,8 @@ namespace FullEnvelope.Sim
         public static readonly AircraftSpec Mach3Bomber = new AircraftSpec
         {
             id = "m3b",
-            name = "Mach 3 bomber",
-            description = "Six-engine delta with folding wingtips. Mach 3 at 73,000 ft; big, fast and heavy to land.",
+            name = "XB-70 Valkyrie",
+            description = "Six-engine delta bomber with folding wingtips. Mach 3 at 73,000 ft; big, fast and heavy to land.",
             wingAreaM2 = 585.0, spanM = 32.0, chordM = 23.9,
             emptyMassKg = 115000.0, fuelCapacityKg = 127000.0,
             ixx = 2.4e6, iyy = 2.7e7, izz = 3.0e7,
@@ -494,7 +494,7 @@ namespace FullEnvelope.Sim
         public static readonly AircraftSpec HeavyBomber = new AircraftSpec
         {
             id = "hb",
-            name = "Heavy bomber",
+            name = "B-52H Stratofortress",
             description = "Eight-engine subsonic bomber. Lifts off level on tandem wheels; slow to roll, steady as a rock.",
             wingAreaM2 = 371.6, spanM = 56.4, chordM = 7.3,
             emptyMassKg = 83000.0, fuelCapacityKg = 80000.0,
@@ -553,7 +553,7 @@ namespace FullEnvelope.Sim
         public static readonly AircraftSpec RocketPlane = new AircraftSpec
         {
             id = "rp",
-            name = "Rocket plane",
+            name = "X-15",
             description = "Air-launched rocket research plane. 85 s of thrust: Mach 6, or 300,000 ft. Lands as a glider.",
             wingAreaM2 = 18.6, spanM = 6.8, chordM = 2.9,
             emptyMassKg = 6800.0, fuelCapacityKg = 8200.0,

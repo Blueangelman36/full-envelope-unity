@@ -38,6 +38,10 @@ namespace FullEnvelope.Tests
             l.Add(new SimChecks.Case("asf: hills are solid", HillsAreSolid));
             l.Add(new SimChecks.Case("drop from the bomber's cockpit", DropFromTheBomber));
             l.Add(new SimChecks.Case("mountain run can be flown clean", MountainRunIsFlyable));
+            l.Add(new SimChecks.Case("achievements: speed and height, passed on the way up", EarnsBySpeedAndHeight));
+            l.Add(new SimChecks.Case("achievements: only a real landing", EarnsByLanding));
+            l.Add(new SimChecks.Case("achievements: the drop", EarnsByDropping));
+            l.Add(new SimChecks.Case("achievements: the challenges", EarnsByChallenges));
             l.Add(new SimChecks.Case("weather settings", WeatherSettings));
             l.Add(new SimChecks.Case("runway and approach are flat", RunwayIsFlat));
         }
@@ -194,6 +198,8 @@ namespace FullEnvelope.Tests
         private static string Lands(AircraftSpec spec)
         {
             var s = At(spec, StartPoint.Approach);
+            var earned = new List<Achievement>();
+            var watch = new Achievements();
             bool glider = spec.engineKind == EngineKind.Rocket;
             double glide = spec.approachGlideDeg;
             // The same aim point the start uses; a powered jet aims 300 m past the threshold.
@@ -204,6 +210,7 @@ namespace FullEnvelope.Tests
             bool touched = false;
             Fly(s, 260, t =>
             {
+                earned.AddRange(watch.Watch(t, spec, null));
                 if (!touched && t.onGround) { touched = true; sink = t.verticalSpeedFpm; }
                 if (touched)
                     // Lower the nose gently (a push is a negative stick), then brake once the nose wheel is down.
@@ -235,6 +242,8 @@ namespace FullEnvelope.Tests
             SimChecks.Within(e.position.x, glider ? -3000 : 0, FlightSim.RunwayLengthM, "stopped at");
             SimChecks.Near(e.position.y, 0, 60, "off the centreline");
             SimChecks.That(sink > -700, $"hit the runway at {sink:0} ft/min");
+            SimChecks.That(earned.Contains(glider ? Achievement.Glider : Achievement.Landed), "the landing should earn its achievement");
+            SimChecks.That(earned.Distinct().Count() == earned.Count, "each achievement once");
             return $"down at {sink:0} ft/min, stopped at {e.position.x:0} m";
         }
 
@@ -454,6 +463,85 @@ namespace FullEnvelope.Tests
             SimChecks.That(!s.Crashed, $"crashed on the way to ring {w.State.next + 1}: {s.CrashReason}");
             SimChecks.That(w.State.finished && w.State.missed == 0, $"reached ring {w.State.next}, missed {w.State.missed}");
             return $"clean in {w.State.clockS:0.0} s";
+        }
+
+        private static string EarnsBySpeedAndHeight()
+        {
+            var a = new Achievements();
+            string Now(double mach, double feet, bool crashed = false) =>
+                string.Join(" ", a.Watch(new Telemetry { mach = mach, altitudeFt = feet, heightAboveGroundM = 5000, crashed = crashed }, Aircraft.RocketPlane, null));
+            void Is(string got, string want, string what) => SimChecks.That(got == want, $"{what}: got \"{got}\", expected \"{want}\"");
+            Is(Now(5.2, 200000), "", "beginning fast and high");
+            Is(Now(5.5, 270000), "Astronaut", "from 200,000 ft past 50 miles");
+            Is(Now(5.5, 270000), "", "a second time");
+            Is(Now(4.9, 270000), "", "slowing down");
+            Is(Now(5.1, 270000), "Hypersonic", "past Mach 5 again, from below");
+            a.Restart();
+            Is(Now(0.9, 69000), "", "below both");
+            Is(Now(1.1, 71000, true), "", "after a crash");
+            Is(Now(1.1, 71000), "Supersonic Above70000", "past both");
+            // And flown: a steep climb on the rocket.
+            var s = At(Aircraft.RocketPlane, StartPoint.Drop);
+            var got = new List<Achievement>();
+            var watch = new Achievements();
+            Fly(s, 200, t => { got.AddRange(watch.Watch(t, s.spec, null)); return new PilotInput { throttle = 1, pitch = HoldPitch(s.spec, t, 45), roll = HoldWings(t) }; });
+            foreach (var want in new[] { Achievement.Supersonic, Achievement.Mach3, Achievement.Above70000, Achievement.Astronaut }) SimChecks.That(got.Contains(want), "the rocket plane should earn " + want);
+            return "flown: " + string.Join(", ", got);
+        }
+
+        private static string EarnsByLanding()
+        {
+            var a = new Achievements();
+            string got = "";
+            void At(double height, double fpm, double kt, bool ground, double north = 500, double east = 0) =>
+                got += string.Join(" ", a.Watch(new Telemetry { heightAboveGroundM = height, verticalSpeedFpm = fpm, groundKt = kt, onGround = ground, position = new Vec3(north, east, 0) }, Aircraft.StealthFighter, null));
+            void Is(string want, string what) { SimChecks.That(got == want, $"{what}: got \"{got}\", expected \"{want}\""); got = ""; a.Restart(); }
+            At(2, 0, 0, true); At(2, 0, 60, true); At(2, 0, 0, true);
+            Is("", "taxiing");
+            At(2, 0, 100, true); At(5, -50, 100, false); At(2, 0, 0, true);
+            Is("", "a hop");
+            At(100, -700, 150, false); At(3, -100, 140, false); At(2, -20, 135, true);
+            Is("", "still rolling");
+            At(100, -700, 150, false); At(3, -100, 140, false); At(2, -20, 135, true); At(2, 0, 2, true); At(2, 0, 0, true);
+            Is("Landed SoftLanding", "a soft one");
+            At(100, -700, 150, false); At(3, -100, 140, false); At(2, -20, 135, true); At(4, -300, 130, false); At(2, 0, 2, true);
+            Is("Landed", "a bounce, harder the second time");
+            At(100, -700, 150, false); At(3, -100, 140, false); At(2, -20, 135, true, 500, 60); At(2, 0, 2, true);
+            Is("", "beside the runway");
+            At(100, -700, 150, false); At(3, -400, 140, false); At(2, -20, 135, true); At(100, 900, 160, false); At(3, -90, 140, false); At(2, 0, 135, true); At(2, 0, 2, true);
+            Is("Landed SoftLanding", "a hard one, round again, and a soft one");
+            return "ok";
+        }
+
+        private static string EarnsByDropping()
+        {
+            var a = new Achievements();
+            var b = At(Aircraft.HeavyBomber, StartPoint.Mated);
+            Fly(b, 1, t => { SimChecks.That(a.Watch(t, b.spec, null).Count == 0, "nothing while it hangs there"); return new PilotInput { throttle = b.Input.throttle }; });
+            var r = b.DropRocket();
+            r.Step();
+            SimChecks.That(a.Watch(r.Telemetry(), r.spec, null).Contains(Achievement.Dropped), "from the bomber's cockpit");
+            a.Restart();
+            var s = At(Aircraft.RocketPlane, StartPoint.Mated);
+            a.Watch(s.Telemetry(), s.spec, null);
+            s.Drop(); s.Step();
+            SimChecks.That(a.Watch(s.Telemetry(), s.spec, null).Contains(Achievement.Dropped), "from the rocket plane's");
+            a.Restart();
+            var alone = At(Aircraft.RocketPlane, StartPoint.Drop);
+            Fly(alone, 2, t => { SimChecks.That(!a.Watch(t, alone.spec, null).Contains(Achievement.Dropped), "a flight that begins after the drop"); return new PilotInput(); });
+            return "ok";
+        }
+
+        private static string EarnsByChallenges()
+        {
+            string Of(ChallengeKind kind, bool finished, int missed) =>
+                string.Join(" ", new Achievements().Watch(new Telemetry(), Aircraft.StealthFighter, new ChallengeState { kind = kind, finished = finished, missed = missed }));
+            SimChecks.That(Of(ChallengeKind.MountainRun, false, 0) == "", "not before the end");
+            SimChecks.That(Of(ChallengeKind.MountainRun, true, 2) == "Race", "with two missed");
+            SimChecks.That(Of(ChallengeKind.MountainRun, true, 0) == "Race CleanRace", "clean");
+            SimChecks.That(Of(ChallengeKind.Dogfight, true, 0) == "Dogfight", "the dogfight");
+            foreach (var x in Achievements.All) SimChecks.That(Achievements.All.Count(y => Achievements.Label(y) == Achievements.Label(x) || Achievements.How(y) == Achievements.How(x)) == 1, "words of its own: " + x);
+            return "ok";
         }
 
         private static string WeatherSettings()
